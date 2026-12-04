@@ -5,13 +5,29 @@ import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { AdminApiService, ContentRequest, MediaType, SubtopicResponse, UnitResponse } from '@core/admin';
+import {
+  AdminApiService,
+  ContentRequest,
+  ContentTarget,
+  MediaType,
+  SubtopicResponse,
+  TopicResponse,
+  UnitResponse,
+} from '@core/admin';
 import { getApiErrorMessage } from '@core/api/http-error';
 import { PageHeader } from '@shared';
 
 @Component({
   selector: 'app-content-admin',
-  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, PageHeader],
+  imports: [
+    ReactiveFormsModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatButtonModule,
+    PageHeader,
+  ],
   templateUrl: './content-admin.html',
   styleUrl: './content-admin.scss',
 })
@@ -19,6 +35,7 @@ export class ContentAdmin implements OnInit {
   private readonly api = inject(AdminApiService);
 
   protected readonly units = signal<UnitResponse[]>([]);
+  protected readonly topics = signal<TopicResponse[]>([]);
   protected readonly subtopics = signal<SubtopicResponse[]>([]);
   protected readonly loading = signal(false);
   protected readonly saving = signal(false);
@@ -27,29 +44,88 @@ export class ContentAdmin implements OnInit {
 
   protected readonly form = new FormGroup({
     unitId: new FormControl<number | null>(null, { validators: [Validators.required] }),
-    subtopicId: new FormControl<number | null>(null, { validators: [Validators.required] }),
+    topicId: new FormControl<number | null>(null, { validators: [Validators.required] }),
+    target: new FormControl<ContentTarget>('TOPIC', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
+    subtopicId: new FormControl<number | null>(null),
     htmlBody: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     apaReferences: new FormControl('', { nonNullable: true }),
     extraData: new FormControl('', { nonNullable: true }),
     mediaUrl: new FormControl('', { nonNullable: true }),
-    mediaType: new FormControl<MediaType>('NONE', { nonNullable: true, validators: [Validators.required] }),
+    mediaType: new FormControl<MediaType>('NONE', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
   });
 
   ngOnInit(): void {
     this.api.listUnits().subscribe({ next: (units) => this.units.set(units) });
   }
 
-  protected onUnitChange(unitId: number): void {
-    this.form.patchValue({ subtopicId: null });
-    this.subtopics.set([]);
-    this.api.listSubtopics(unitId).subscribe({ next: (items) => this.subtopics.set(items) });
+  protected get target(): ContentTarget {
+    return this.form.controls.target.value;
   }
 
-  protected onSubtopicChange(subtopicId: number): void {
-    this.loading.set(true);
+  protected destinationId(): number | null {
+    return this.target === 'TOPIC'
+      ? this.form.controls.topicId.value
+      : this.form.controls.subtopicId.value;
+  }
+
+  protected onUnitChange(unitId: number): void {
+    this.form.patchValue({ topicId: null, subtopicId: null });
+    this.topics.set([]);
+    this.subtopics.set([]);
+    this.clearFields();
+    this.api.listTopics(unitId).subscribe({ next: (items) => this.topics.set(items) });
+  }
+
+  protected onTopicChange(topicId: number): void {
+    this.form.patchValue({ subtopicId: null });
+    this.subtopics.set([]);
+    if (this.target === 'SUBTOPIC') {
+      this.loadSubtopics(topicId);
+    }
+    this.loadContent();
+  }
+
+  protected onTargetChange(): void {
+    this.form.patchValue({ subtopicId: null });
+    this.subtopics.set([]);
+    const topicId = this.form.controls.topicId.value;
+    if (this.target === 'SUBTOPIC' && topicId) {
+      this.loadSubtopics(topicId);
+    }
+    this.loadContent();
+  }
+
+  protected onSubtopicChange(): void {
+    this.loadContent();
+  }
+
+  private loadSubtopics(topicId: number): void {
+    this.api.listSubtopics(topicId).subscribe({ next: (items) => this.subtopics.set(items) });
+  }
+
+  private loadContent(): void {
     this.error.set(null);
     this.message.set(null);
-    this.api.getContent(subtopicId).subscribe({
+    this.clearFields();
+
+    const id = this.destinationId();
+    if (!id) {
+      return;
+    }
+
+    this.loading.set(true);
+    const request =
+      this.target === 'TOPIC'
+        ? this.api.getTopicContent(id)
+        : this.api.getSubtopicContent(id);
+
+    request.subscribe({
       next: (res) => {
         const c = res.content;
         this.form.patchValue({
@@ -61,12 +137,37 @@ export class ContentAdmin implements OnInit {
         });
         this.loading.set(false);
       },
-      error: (err: unknown) => { this.loading.set(false); this.error.set(getApiErrorMessage(err, 'No se pudo cargar el contenido.')); },
+      error: (err: unknown) => {
+        this.loading.set(false);
+        this.error.set(getApiErrorMessage(err, 'No se pudo cargar el contenido.'));
+      },
+    });
+  }
+
+  private clearFields(): void {
+    this.form.patchValue({
+      htmlBody: '',
+      apaReferences: '',
+      extraData: '',
+      mediaUrl: '',
+      mediaType: 'NONE',
     });
   }
 
   protected save(): void {
-    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    const id = this.destinationId();
+    if (!id) {
+      this.error.set(
+        this.target === 'TOPIC' ? 'Selecciona un tema.' : 'Selecciona un subtema.',
+      );
+      return;
+    }
+
     const v = this.form.getRawValue();
     const request: ContentRequest = {
       htmlBody: v.htmlBody,
@@ -75,12 +176,24 @@ export class ContentAdmin implements OnInit {
       mediaUrl: v.mediaUrl || null,
       mediaType: v.mediaType,
     };
+
+    const action =
+      this.target === 'TOPIC'
+        ? this.api.upsertTopicContent(id, request)
+        : this.api.upsertSubtopicContent(id, request);
+
     this.saving.set(true);
     this.error.set(null);
     this.message.set(null);
-    this.api.upsertContent(v.subtopicId!, request).subscribe({
-      next: () => { this.saving.set(false); this.message.set('Contenido guardado.'); },
-      error: (err: unknown) => { this.saving.set(false); this.error.set(getApiErrorMessage(err, 'No se pudo guardar el contenido.')); },
+    action.subscribe({
+      next: () => {
+        this.saving.set(false);
+        this.message.set('Contenido guardado.');
+      },
+      error: (err: unknown) => {
+        this.saving.set(false);
+        this.error.set(getApiErrorMessage(err, 'No se pudo guardar el contenido.'));
+      },
     });
   }
 }

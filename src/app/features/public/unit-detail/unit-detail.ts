@@ -2,7 +2,7 @@ import { Component, inject, OnInit, signal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { getApiErrorMessage } from '@core/api/http-error';
-import { PublicApiService, Subtopic, Unit } from '@core/public';
+import { PublicApiService, Topic, Unit } from '@core/public';
 import { PageHeader } from '@shared';
 import { forkJoin } from 'rxjs';
 
@@ -18,7 +18,7 @@ export class UnitDetail implements OnInit {
 
   protected readonly unitId = Number(this.route.snapshot.paramMap.get('unitId'));
   protected readonly unit = signal<Unit | null>(null);
-  protected readonly subtopics = signal<Subtopic[]>([]);
+  protected readonly topics = signal<Topic[]>([]);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
 
@@ -36,11 +36,11 @@ export class UnitDetail implements OnInit {
     this.error.set(null);
     forkJoin({
       units: this.api.listUnits(),
-      subtopics: this.api.listSubtopics(this.unitId),
+      topics: this.api.listTopics(this.unitId),
     }).subscribe({
-      next: ({ units, subtopics }) => {
+      next: ({ units, topics }) => {
         this.unit.set(units.find((item) => item.id === this.unitId) ?? null);
-        this.subtopics.set(subtopics);
+        this.topics.set(topics);
         this.loading.set(false);
       },
       error: (err: unknown) => {

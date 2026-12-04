@@ -1,0 +1,77 @@
+<app-page-header title="Temas" icon="category" />
+
+<div class="admin-grid">
+  <mat-card class="panel">
+    <h2>{{ editingId() ? 'Editar tema' : 'Nuevo tema' }}</h2>
+    <form [formGroup]="form" (ngSubmit)="save()" class="form-col">
+      <mat-form-field appearance="outline">
+        <mat-label>Unidad</mat-label>
+        <mat-select formControlName="unitId" (selectionChange)="onUnitChange($event.value)">
+          @for (unit of units(); track unit.id) {
+            <mat-option [value]="unit.id">Unidad {{ unit.unitNumber }} - {{ unit.title }}</mat-option>
+          }
+        </mat-select>
+        @if (form.controls.unitId.touched && form.controls.unitId.invalid) {
+          <mat-error>Selecciona una unidad</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Código (ej. 1.1)</mat-label>
+        <input matInput formControlName="code" />
+        @if (form.controls.code.touched && form.controls.code.invalid) {
+          <mat-error>El código es requerido</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Título</mat-label>
+        <input matInput formControlName="title" />
+        @if (form.controls.title.touched && form.controls.title.invalid) {
+          <mat-error>El título es requerido</mat-error>
+        }
+      </mat-form-field>
+
+      @if (error()) {
+        <p class="error-msg" role="alert">{{ error() }}</p>
+      }
+      <div class="actions">
+        @if (editingId()) {
+          <button mat-button type="button" (click)="cancelEdit()">Cancelar</button>
+        }
+        <button mat-flat-button color="primary" type="submit" [disabled]="saving()">
+          {{ saving() ? 'Guardando...' : (editingId() ? 'Actualizar' : 'Crear tema') }}
+        </button>
+      </div>
+    </form>
+  </mat-card>
+
+  <mat-card class="panel">
+    <h2>Temas de la unidad</h2>
+    @if (!form.controls.unitId.value) {
+      <p class="muted">Selecciona una unidad para ver sus temas.</p>
+    } @else if (loading()) {
+      <p class="muted">Cargando...</p>
+    } @else if (!topics().length) {
+      <p class="muted">No hay temas en esta unidad.</p>
+    } @else {
+      <div class="list">
+        @for (item of topics(); track item.id) {
+          <div class="list-item">
+            <div class="list-main">
+              <p class="item-title">{{ item.code }} — {{ item.title }}</p>
+            </div>
+            <div class="item-actions">
+              <button mat-icon-button type="button" (click)="edit(item)" aria-label="Editar">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button type="button" (click)="remove(item)" aria-label="Eliminar">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </mat-card>
+</div>

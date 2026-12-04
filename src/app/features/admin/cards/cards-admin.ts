@@ -6,13 +6,29 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import { AdminApiService, CardResponse, SubtopicResponse, UnitResponse } from '@core/admin';
+import {
+  AdminApiService,
+  CardResponse,
+  ContentTarget,
+  SubtopicResponse,
+  TopicResponse,
+  UnitResponse,
+} from '@core/admin';
 import { getApiErrorMessage } from '@core/api/http-error';
 import { PageHeader } from '@shared';
 
 @Component({
   selector: 'app-cards-admin',
-  imports: [ReactiveFormsModule, MatCardModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatButtonModule, MatIconModule, PageHeader],
+  imports: [
+    ReactiveFormsModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatButtonModule,
+    MatIconModule,
+    PageHeader,
+  ],
   templateUrl: './cards-admin.html',
   styleUrl: './cards-admin.scss',
 })
@@ -20,6 +36,7 @@ export class CardsAdmin implements OnInit {
   private readonly api = inject(AdminApiService);
 
   protected readonly units = signal<UnitResponse[]>([]);
+  protected readonly topics = signal<TopicResponse[]>([]);
   protected readonly subtopics = signal<SubtopicResponse[]>([]);
   protected readonly cards = signal<CardResponse[]>([]);
   protected readonly loading = signal(false);
@@ -29,27 +46,92 @@ export class CardsAdmin implements OnInit {
 
   protected readonly form = new FormGroup({
     unitId: new FormControl<number | null>(null, { validators: [Validators.required] }),
-    subtopicId: new FormControl<number | null>(null, { validators: [Validators.required] }),
-    title: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(150)] }),
+    topicId: new FormControl<number | null>(null, { validators: [Validators.required] }),
+    target: new FormControl<ContentTarget>('TOPIC', {
+      nonNullable: true,
+      validators: [Validators.required],
+    }),
+    subtopicId: new FormControl<number | null>(null),
+    title: new FormControl('', {
+      nonNullable: true,
+      validators: [Validators.required, Validators.maxLength(150)],
+    }),
     description: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
 
-  ngOnInit(): void { this.api.listUnits().subscribe({ next: (units) => this.units.set(units) }); }
-
-  protected onUnitChange(unitId: number): void {
-    this.form.patchValue({ subtopicId: null });
-    this.cards.set([]);
-    this.api.listSubtopics(unitId).subscribe({ next: (items) => this.subtopics.set(items) });
+  ngOnInit(): void {
+    this.api.listUnits().subscribe({ next: (units) => this.units.set(units) });
   }
 
-  protected onSubtopicChange(subtopicId: number): void { this.loadCards(subtopicId); }
+  protected get target(): ContentTarget {
+    return this.form.controls.target.value;
+  }
 
-  protected loadCards(subtopicId: number): void {
+  protected destinationId(): number | null {
+    return this.target === 'TOPIC'
+      ? this.form.controls.topicId.value
+      : this.form.controls.subtopicId.value;
+  }
+
+  protected onUnitChange(unitId: number): void {
+    this.form.patchValue({ topicId: null, subtopicId: null });
+    this.topics.set([]);
+    this.subtopics.set([]);
+    this.cards.set([]);
+    this.api.listTopics(unitId).subscribe({ next: (items) => this.topics.set(items) });
+  }
+
+  protected onTopicChange(topicId: number): void {
+    this.form.patchValue({ subtopicId: null });
+    this.subtopics.set([]);
+    if (this.target === 'SUBTOPIC') {
+      this.loadSubtopics(topicId);
+    }
+    this.loadCards();
+  }
+
+  protected onTargetChange(): void {
+    this.form.patchValue({ subtopicId: null });
+    this.subtopics.set([]);
+    this.cards.set([]);
+    const topicId = this.form.controls.topicId.value;
+    if (this.target === 'SUBTOPIC' && topicId) {
+      this.loadSubtopics(topicId);
+    }
+    this.loadCards();
+  }
+
+  protected onSubtopicChange(): void {
+    this.loadCards();
+  }
+
+  private loadSubtopics(topicId: number): void {
+    this.api.listSubtopics(topicId).subscribe({ next: (items) => this.subtopics.set(items) });
+  }
+
+  protected loadCards(): void {
+    const id = this.destinationId();
+    if (!id) {
+      this.cards.set([]);
+      return;
+    }
+
     this.loading.set(true);
     this.error.set(null);
-    this.api.getContent(subtopicId).subscribe({
-      next: (res) => { this.cards.set(res.cards); this.loading.set(false); },
-      error: (err: unknown) => { this.loading.set(false); this.error.set(getApiErrorMessage(err, 'No se pudieron cargar las tarjetas.')); },
+    const request =
+      this.target === 'TOPIC'
+        ? this.api.getTopicContent(id)
+        : this.api.getSubtopicContent(id);
+
+    request.subscribe({
+      next: (res) => {
+        this.cards.set(res.cards);
+        this.loading.set(false);
+      },
+      error: (err: unknown) => {
+        this.loading.set(false);
+        this.error.set(getApiErrorMessage(err, 'No se pudieron cargar las tarjetas.'));
+      },
     });
   }
 
@@ -58,29 +140,59 @@ export class CardsAdmin implements OnInit {
     this.form.patchValue({ title: item.title, description: item.description });
   }
 
-  protected cancelEdit(): void { this.editingId.set(null); this.form.patchValue({ title: '', description: '' }); }
+  protected cancelEdit(): void {
+    this.editingId.set(null);
+    this.form.patchValue({ title: '', description: '' });
+  }
 
   protected save(): void {
-    if (this.form.invalid) { this.form.markAllAsTouched(); return; }
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    const id = this.destinationId();
+    if (!id) {
+      this.error.set(
+        this.target === 'TOPIC' ? 'Selecciona un tema.' : 'Selecciona un subtema.',
+      );
+      return;
+    }
+
     const v = this.form.getRawValue();
-    const subtopicId = v.subtopicId!;
     const request = { title: v.title, description: v.description };
-    const id = this.editingId();
-    const action = id ? this.api.updateCard(id, request) : this.api.createCard(subtopicId, request);
+    const editingId = this.editingId();
+
+    let action;
+    if (editingId) {
+      action = this.api.updateCard(editingId, request);
+    } else if (this.target === 'TOPIC') {
+      action = this.api.createTopicCard(id, request);
+    } else {
+      action = this.api.createSubtopicCard(id, request);
+    }
+
     this.saving.set(true);
     this.error.set(null);
     action.subscribe({
-      next: () => { this.saving.set(false); this.cancelEdit(); this.loadCards(subtopicId); },
-      error: (err: unknown) => { this.saving.set(false); this.error.set(getApiErrorMessage(err, 'No se pudo guardar la tarjeta.')); },
+      next: () => {
+        this.saving.set(false);
+        this.cancelEdit();
+        this.loadCards();
+      },
+      error: (err: unknown) => {
+        this.saving.set(false);
+        this.error.set(getApiErrorMessage(err, 'No se pudo guardar la tarjeta.'));
+      },
     });
   }
 
   protected remove(item: CardResponse): void {
-    const subtopicId = this.form.controls.subtopicId.value;
-    if (!subtopicId || !confirm(`¿Eliminar la tarjeta "${item.title}"?`)) return;
+    if (!this.destinationId() || !confirm(`¿Eliminar la tarjeta "${item.title}"?`)) return;
     this.api.deleteCard(item.id).subscribe({
-      next: () => this.loadCards(subtopicId),
-      error: (err: unknown) => this.error.set(getApiErrorMessage(err, 'No se pudo eliminar la tarjeta.')),
+      next: () => this.loadCards(),
+      error: (err: unknown) =>
+        this.error.set(getApiErrorMessage(err, 'No se pudo eliminar la tarjeta.')),
     });
   }
 }

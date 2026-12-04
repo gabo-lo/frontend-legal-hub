@@ -25,6 +25,12 @@ export const routes: Routes = [
           import('./features/public/unit-detail/unit-detail').then((m) => m.UnitDetail),
       },
       {
+        path: 'enciclopedia/topics/:topicId',
+        title: 'Tema | LegalHub',
+        loadComponent: () =>
+          import('./features/public/topic-view/topic-view').then((m) => m.TopicView),
+      },
+      {
         path: 'enciclopedia/subtopics/:subtopicId',
         title: 'Subtema | LegalHub',
         loadComponent: () =>
@@ -46,6 +52,12 @@ export const routes: Routes = [
             title: 'Unidades | Admin',
             loadComponent: () =>
               import('./features/admin/units/units-admin').then((m) => m.UnitsAdmin),
+          },
+          {
+            path: 'topics',
+            title: 'Temas | Admin',
+            loadComponent: () =>
+              import('./features/admin/topics/topics-admin').then((m) => m.TopicsAdmin),
           },
           {
             path: 'subtopics',

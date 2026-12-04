@@ -10,23 +10,23 @@
   }
 
   @if (loading()) {
-    <p class="public-muted">Cargando subtemas...</p>
+    <p class="public-muted">Cargando temas...</p>
   } @else if (error()) {
     <p class="public-error" role="alert">{{ error() }}</p>
     <button type="button" class="public-button" (click)="load()">Reintentar</button>
-  } @else if (!subtopics().length) {
-    <p class="public-muted">Esta unidad todavía no tiene subtemas publicados.</p>
+  } @else if (!topics().length) {
+    <p class="public-muted">Esta unidad todavía no tiene temas publicados.</p>
   } @else {
-    <section class="subtopic-list" aria-label="Subtemas de la unidad">
-      @for (subtopic of subtopics(); track subtopic.id) {
+    <section class="topic-list" aria-label="Temas de la unidad">
+      @for (topic of topics(); track topic.id) {
         <a
-          class="subtopic-card"
-          [routerLink]="['/enciclopedia/subtopics', subtopic.id]"
-          [state]="{ code: subtopic.code, title: subtopic.title, unitId: unit()?.id }"
+          class="topic-card"
+          [routerLink]="['/enciclopedia/topics', topic.id]"
+          [state]="{ code: topic.code, title: topic.title, unitId: unit()?.id }"
         >
-          <span class="subtopic-code">{{ subtopic.code }}</span>
-          <span class="subtopic-title">{{ subtopic.title }}</span>
-          <mat-icon class="subtopic-arrow">arrow_forward</mat-icon>
+          <span class="topic-code">{{ topic.code }}</span>
+          <span class="topic-title">{{ topic.title }}</span>
+          <mat-icon class="topic-arrow">arrow_forward</mat-icon>
         </a>
       }
     </section>

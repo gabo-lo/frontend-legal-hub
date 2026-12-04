@@ -2,8 +2,8 @@
   <app-page-header title="Enciclopedia jurídica" icon="menu_book" />
 
   <p class="public-intro">
-    Explora las unidades de estudio y consulta el contenido, las tarjetas de refuerzo y el quiz de
-    autoevaluación de cada subtema.
+    Explora las unidades de estudio, sus temas y subtemas, y consulta el contenido, las tarjetas
+    de refuerzo y el quiz de autoevaluación.
   </p>
 
   @if (loading()) {
@@ -21,7 +21,7 @@
           <span class="unit-title">{{ unit.title }}</span>
           <span class="unit-objective">{{ unit.objective }}</span>
           <span class="unit-action">
-            Explorar subtemas
+            Explorar temas
             <mat-icon>arrow_forward</mat-icon>
           </span>
         </a>

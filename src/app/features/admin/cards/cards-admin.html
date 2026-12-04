@@ -6,15 +6,40 @@
       <mat-form-field appearance="outline">
         <mat-label>Unidad</mat-label>
         <mat-select formControlName="unitId" (selectionChange)="onUnitChange($event.value)">
-          @for (unit of units(); track unit.id) { <mat-option [value]="unit.id">Unidad {{ unit.unitNumber }} - {{ unit.title }}</mat-option> }
+          @for (unit of units(); track unit.id) {
+            <mat-option [value]="unit.id">Unidad {{ unit.unitNumber }} - {{ unit.title }}</mat-option>
+          }
         </mat-select>
       </mat-form-field>
+
       <mat-form-field appearance="outline">
-        <mat-label>Subtema</mat-label>
-        <mat-select formControlName="subtopicId" (selectionChange)="onSubtopicChange($event.value)">
-          @for (item of subtopics(); track item.id) { <mat-option [value]="item.id">{{ item.code }} — {{ item.title }}</mat-option> }
+        <mat-label>Tema</mat-label>
+        <mat-select formControlName="topicId" (selectionChange)="onTopicChange($event.value)">
+          @for (topic of topics(); track topic.id) {
+            <mat-option [value]="topic.id">{{ topic.code }} — {{ topic.title }}</mat-option>
+          }
         </mat-select>
       </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Destino</mat-label>
+        <mat-select formControlName="target" (selectionChange)="onTargetChange()">
+          <mat-option value="TOPIC">Tema</mat-option>
+          <mat-option value="SUBTOPIC">Subtema</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      @if (target === 'SUBTOPIC') {
+        <mat-form-field appearance="outline">
+          <mat-label>Subtema</mat-label>
+          <mat-select formControlName="subtopicId" (selectionChange)="onSubtopicChange()">
+            @for (item of subtopics(); track item.id) {
+              <mat-option [value]="item.id">{{ item.code }} — {{ item.title }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
+
       <mat-form-field appearance="outline">
         <mat-label>Título</mat-label>
         <input matInput formControlName="title" />
@@ -26,7 +51,7 @@
       @if (error()) { <p class="error-msg" role="alert">{{ error() }}</p> }
       <div class="actions">
         @if (editingId()) { <button mat-button type="button" (click)="cancelEdit()">Cancelar</button> }
-        <button mat-flat-button color="primary" type="submit" [disabled]="saving()">
+        <button mat-flat-button color="primary" type="submit" [disabled]="saving() || !destinationId()">
           {{ saving() ? 'Guardando...' : (editingId() ? 'Actualizar' : 'Crear tarjeta') }}
         </button>
       </div>
@@ -34,10 +59,10 @@
   </mat-card>
 
   <mat-card class="panel">
-    <h2>Tarjetas del subtema</h2>
-    @if (!form.controls.subtopicId.value) { <p class="muted">Selecciona una unidad y un subtema.</p> }
+    <h2>{{ target === 'TOPIC' ? 'Tarjetas del tema' : 'Tarjetas del subtema' }}</h2>
+    @if (!destinationId()) { <p class="muted">Selecciona una unidad y un destino para ver sus tarjetas.</p> }
     @else if (loading()) { <p class="muted">Cargando...</p> }
-    @else if (!cards().length) { <p class="muted">No hay tarjetas para este subtema.</p> }
+    @else if (!cards().length) { <p class="muted">No hay tarjetas para este destino.</p> }
     @else {
       <div class="list">
         @for (item of cards(); track item.id) {

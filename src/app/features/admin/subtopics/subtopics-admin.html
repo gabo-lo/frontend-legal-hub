@@ -11,24 +11,46 @@
             <mat-option [value]="unit.id">Unidad {{ unit.unitNumber }} - {{ unit.title }}</mat-option>
           }
         </mat-select>
-        @if (form.controls.unitId.touched && form.controls.unitId.invalid) { <mat-error>Selecciona una unidad</mat-error> }
+        @if (form.controls.unitId.touched && form.controls.unitId.invalid) {
+          <mat-error>Selecciona una unidad</mat-error>
+        }
       </mat-form-field>
 
       <mat-form-field appearance="outline">
-        <mat-label>Código (ej. 1.2.3)</mat-label>
+        <mat-label>Tema</mat-label>
+        <mat-select formControlName="topicId" (selectionChange)="onTopicChange($event.value)">
+          @for (topic of topics(); track topic.id) {
+            <mat-option [value]="topic.id">{{ topic.code }} — {{ topic.title }}</mat-option>
+          }
+        </mat-select>
+        @if (form.controls.topicId.touched && form.controls.topicId.invalid) {
+          <mat-error>Selecciona un tema</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Código (ej. 1.1.1)</mat-label>
         <input matInput formControlName="code" />
-        @if (form.controls.code.touched && form.controls.code.invalid) { <mat-error>El código es requerido</mat-error> }
+        @if (form.controls.code.touched && form.controls.code.invalid) {
+          <mat-error>El código es requerido</mat-error>
+        }
       </mat-form-field>
 
       <mat-form-field appearance="outline">
         <mat-label>Título</mat-label>
         <input matInput formControlName="title" />
-        @if (form.controls.title.touched && form.controls.title.invalid) { <mat-error>El título es requerido</mat-error> }
+        @if (form.controls.title.touched && form.controls.title.invalid) {
+          <mat-error>El título es requerido</mat-error>
+        }
       </mat-form-field>
 
-      @if (error()) { <p class="error-msg" role="alert">{{ error() }}</p> }
+      @if (error()) {
+        <p class="error-msg" role="alert">{{ error() }}</p>
+      }
       <div class="actions">
-        @if (editingId()) { <button mat-button type="button" (click)="cancelEdit()">Cancelar</button> }
+        @if (editingId()) {
+          <button mat-button type="button" (click)="cancelEdit()">Cancelar</button>
+        }
         <button mat-flat-button color="primary" type="submit" [disabled]="saving()">
           {{ saving() ? 'Guardando...' : (editingId() ? 'Actualizar' : 'Crear subtema') }}
         </button>
@@ -37,13 +59,13 @@
   </mat-card>
 
   <mat-card class="panel">
-    <h2>Subtemas de la unidad</h2>
-    @if (!form.controls.unitId.value) {
-      <p class="muted">Selecciona una unidad para ver sus subtemas.</p>
+    <h2>Subtemas del tema</h2>
+    @if (!form.controls.topicId.value) {
+      <p class="muted">Selecciona una unidad y un tema para ver sus subtemas.</p>
     } @else if (loading()) {
       <p class="muted">Cargando...</p>
     } @else if (!subtopics().length) {
-      <p class="muted">No hay subtemas en esta unidad.</p>
+      <p class="muted">No hay subtemas en este tema.</p>
     } @else {
       <div class="list">
         @for (item of subtopics(); track item.id) {
@@ -52,8 +74,12 @@
               <p class="item-title">{{ item.code }} — {{ item.title }}</p>
             </div>
             <div class="item-actions">
-              <button mat-icon-button type="button" (click)="edit(item)" aria-label="Editar"><mat-icon>edit</mat-icon></button>
-              <button mat-icon-button type="button" (click)="remove(item)" aria-label="Eliminar"><mat-icon>delete</mat-icon></button>
+              <button mat-icon-button type="button" (click)="edit(item)" aria-label="Editar">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button type="button" (click)="remove(item)" aria-label="Eliminar">
+                <mat-icon>delete</mat-icon>
+              </button>
             </div>
           </div>
         }

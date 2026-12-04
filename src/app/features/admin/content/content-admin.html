@@ -1,4 +1,4 @@
-<app-page-header title="Contenido de subtema" icon="article" />
+<app-page-header title="Contenido" icon="article" />
 
 <mat-card class="panel">
   <form [formGroup]="form" (ngSubmit)="save()" class="form-col">
@@ -13,22 +13,47 @@
       </mat-form-field>
 
       <mat-form-field appearance="outline">
-        <mat-label>Subtema</mat-label>
-        <mat-select formControlName="subtopicId" (selectionChange)="onSubtopicChange($event.value)">
-          @for (item of subtopics(); track item.id) {
-            <mat-option [value]="item.id">{{ item.code }} — {{ item.title }}</mat-option>
+        <mat-label>Tema</mat-label>
+        <mat-select formControlName="topicId" (selectionChange)="onTopicChange($event.value)">
+          @for (topic of topics(); track topic.id) {
+            <mat-option [value]="topic.id">{{ topic.code }} — {{ topic.title }}</mat-option>
           }
         </mat-select>
-        @if (form.controls.subtopicId.touched && form.controls.subtopicId.invalid) { <mat-error>Selecciona un subtema</mat-error> }
+        @if (form.controls.topicId.touched && form.controls.topicId.invalid) {
+          <mat-error>Selecciona un tema</mat-error>
+        }
       </mat-form-field>
+    </div>
+
+    <div class="row-2">
+      <mat-form-field appearance="outline">
+        <mat-label>Destino del contenido</mat-label>
+        <mat-select formControlName="target" (selectionChange)="onTargetChange()">
+          <mat-option value="TOPIC">Tema</mat-option>
+          <mat-option value="SUBTOPIC">Subtema</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      @if (target === 'SUBTOPIC') {
+        <mat-form-field appearance="outline">
+          <mat-label>Subtema</mat-label>
+          <mat-select formControlName="subtopicId" (selectionChange)="onSubtopicChange()">
+            @for (item of subtopics(); track item.id) {
+              <mat-option [value]="item.id">{{ item.code }} — {{ item.title }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
     </div>
 
     @if (loading()) { <p class="muted">Cargando contenido...</p> }
 
     <mat-form-field appearance="outline">
       <mat-label>Cuerpo HTML</mat-label>
-      <textarea matInput rows="10" formControlName="htmlBody" placeholder="Contenido HTML del subtema"></textarea>
-      @if (form.controls.htmlBody.touched && form.controls.htmlBody.invalid) { <mat-error>El contenido es requerido</mat-error> }
+      <textarea matInput rows="10" formControlName="htmlBody" placeholder="Contenido HTML"></textarea>
+      @if (form.controls.htmlBody.touched && form.controls.htmlBody.invalid) {
+        <mat-error>El contenido es requerido</mat-error>
+      }
     </mat-form-field>
 
     <mat-form-field appearance="outline">
@@ -61,7 +86,12 @@
     @if (message()) { <p class="ok-msg">{{ message() }}</p> }
 
     <div class="actions">
-      <button mat-flat-button color="primary" type="submit" [disabled]="saving() || !form.controls.subtopicId.value">
+      <button
+        mat-flat-button
+        color="primary"
+        type="submit"
+        [disabled]="saving() || !destinationId()"
+      >
         {{ saving() ? 'Guardando...' : 'Guardar contenido' }}
       </button>
     </div>

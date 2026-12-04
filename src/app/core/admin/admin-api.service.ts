@@ -11,6 +11,8 @@ import {
   QuestionResponse,
   SubtopicRequest,
   SubtopicResponse,
+  TopicRequest,
+  TopicResponse,
   UnitRequest,
   UnitResponse,
 } from './admin.model';
@@ -35,8 +37,24 @@ export class AdminApiService {
     return this.http.delete<void>(`${API_URL}/admin/units/${unitId}`);
   }
 
-  listSubtopics(unitId: number) {
-    return this.http.get<SubtopicResponse[]>(`${API_URL}/units/${unitId}/subtopics`);
+  listTopics(unitId: number) {
+    return this.http.get<TopicResponse[]>(`${API_URL}/units/${unitId}/topics`);
+  }
+
+  createTopic(request: TopicRequest) {
+    return this.http.post<TopicResponse>(`${API_URL}/admin/topics`, request);
+  }
+
+  updateTopic(topicId: number, request: { code: string; title: string }) {
+    return this.http.put<TopicResponse>(`${API_URL}/admin/topics/${topicId}`, request);
+  }
+
+  deleteTopic(topicId: number) {
+    return this.http.delete<void>(`${API_URL}/admin/topics/${topicId}`);
+  }
+
+  listSubtopics(topicId: number) {
+    return this.http.get<SubtopicResponse[]>(`${API_URL}/topics/${topicId}/subtopics`);
   }
 
   createSubtopic(request: SubtopicRequest) {
@@ -51,15 +69,27 @@ export class AdminApiService {
     return this.http.delete<void>(`${API_URL}/admin/subtopics/${subtopicId}`);
   }
 
-  getContent(subtopicId: number) {
+  getTopicContent(topicId: number) {
+    return this.http.get<ContentAggregateResponse>(`${API_URL}/topics/${topicId}/content`);
+  }
+
+  getSubtopicContent(subtopicId: number) {
     return this.http.get<ContentAggregateResponse>(`${API_URL}/subtopics/${subtopicId}/content`);
   }
 
-  upsertContent(subtopicId: number, request: ContentRequest) {
+  upsertTopicContent(topicId: number, request: ContentRequest) {
+    return this.http.put<ContentResponse>(`${API_URL}/admin/topics/${topicId}/content`, request);
+  }
+
+  upsertSubtopicContent(subtopicId: number, request: ContentRequest) {
     return this.http.put<ContentResponse>(`${API_URL}/admin/subtopics/${subtopicId}/content`, request);
   }
 
-  createCard(subtopicId: number, request: CardRequest) {
+  createTopicCard(topicId: number, request: CardRequest) {
+    return this.http.post<CardResponse>(`${API_URL}/admin/topics/${topicId}/cards`, request);
+  }
+
+  createSubtopicCard(subtopicId: number, request: CardRequest) {
     return this.http.post<CardResponse>(`${API_URL}/admin/subtopics/${subtopicId}/cards`, request);
   }
 
@@ -71,7 +101,11 @@ export class AdminApiService {
     return this.http.delete<void>(`${API_URL}/admin/cards/${cardId}`);
   }
 
-  createQuestion(subtopicId: number, request: QuestionRequest) {
+  createTopicQuestion(topicId: number, request: QuestionRequest) {
+    return this.http.post<QuestionResponse>(`${API_URL}/admin/topics/${topicId}/questions`, request);
+  }
+
+  createSubtopicQuestion(subtopicId: number, request: QuestionRequest) {
     return this.http.post<QuestionResponse>(`${API_URL}/admin/subtopics/${subtopicId}/questions`, request);
   }
 

@@ -8,8 +8,23 @@ export interface UnitResponse extends UnitRequest {
   id: number;
 }
 
-export interface SubtopicRequest {
+export interface TopicRequest {
   unitId: number;
+  code: string;
+  title: string;
+}
+
+export interface TopicResponse {
+  id: number;
+  unitId: number;
+  code: string;
+  title: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface SubtopicRequest {
+  topicId: number;
   code: string;
   title: string;
 }
@@ -17,11 +32,16 @@ export interface SubtopicRequest {
 export interface SubtopicResponse {
   id: number;
   unitId: number;
+  topicId: number;
   code: string;
   title: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export type MediaType = 'IMAGE' | 'VIDEO' | 'NONE';
+
+export type ContentTarget = 'TOPIC' | 'SUBTOPIC';
 
 export interface ContentRequest {
   htmlBody: string;
@@ -48,7 +68,8 @@ export interface CardRequest {
 
 export interface CardResponse extends CardRequest {
   id: number;
-  subtopicId: number;
+  topicId: number;
+  subtopicId: number | null;
 }
 
 export interface QuestionOptionRequest {
@@ -68,14 +89,16 @@ export interface QuestionRequest {
 
 export interface QuestionResponse {
   id: number;
-  subtopicId: number;
+  topicId: number;
+  subtopicId: number | null;
   reagent: string;
   explanation: string;
   options: QuestionOptionResponse[];
 }
 
 export interface ContentAggregateResponse {
-  subtopicId: number;
+  topicId: number;
+  subtopicId: number | null;
   content: ContentResponse | null;
   cards: CardResponse[];
   questions: QuestionResponse[];

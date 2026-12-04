@@ -5,16 +5,30 @@ export interface Unit {
   unitNumber: number;
   title: string;
   objective: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface Topic {
+  id: number;
+  unitId: number;
+  code: string;
+  title: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface Subtopic {
   id: number;
   unitId: number;
+  topicId: number;
   code: string;
   title: string;
+  createdAt: string;
+  updatedAt: string;
 }
 
-export interface SubtopicContent {
+export interface ContentBlock {
   id: number;
   htmlBody: string;
   apaReferences: string | null;
@@ -26,7 +40,8 @@ export interface SubtopicContent {
 
 export interface ReinforcementCard {
   id: number;
-  subtopicId: number;
+  topicId: number;
+  subtopicId: number | null;
   title: string;
   description: string;
 }
@@ -39,15 +54,17 @@ export interface QuestionOption {
 
 export interface Question {
   id: number;
-  subtopicId: number;
+  topicId: number;
+  subtopicId: number | null;
   reagent: string;
   explanation: string;
   options: QuestionOption[];
 }
 
 export interface ContentAggregate {
-  subtopicId: number;
-  content: SubtopicContent | null;
+  topicId: number;
+  subtopicId: number | null;
+  content: ContentBlock | null;
   cards: ReinforcementCard[];
   questions: Question[];
 }

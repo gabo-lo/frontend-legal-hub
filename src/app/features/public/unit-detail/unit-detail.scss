@@ -21,14 +21,14 @@
   color: #9f2d20;
 }
 
-.subtopic-list {
+.topic-list {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
   margin-top: 1.5rem;
 }
 
-.subtopic-card {
+.topic-card {
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -49,7 +49,7 @@
   }
 }
 
-.subtopic-code {
+.topic-code {
   flex: 0 0 auto;
   min-width: 3rem;
   padding: 0.25rem 0.5rem;
@@ -61,12 +61,12 @@
   text-align: center;
 }
 
-.subtopic-title {
+.topic-title {
   flex: 1;
   font-weight: 600;
 }
 
-.subtopic-arrow {
+.topic-arrow {
   color: var(--color-sand-deep);
 }
 
@@ -85,7 +85,7 @@
     padding: 1rem 1rem 2rem;
   }
 
-  .subtopic-card {
+  .topic-card {
     align-items: flex-start;
   }
 }

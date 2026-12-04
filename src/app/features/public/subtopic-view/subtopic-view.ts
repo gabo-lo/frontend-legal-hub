@@ -11,6 +11,7 @@ interface NavigationState {
   code?: string;
   title?: string;
   unitId?: number;
+  topicId?: number;
 }
 
 @Component({
@@ -30,9 +31,11 @@ export class SubtopicView implements OnInit {
   protected readonly pageTitle = this.navigationState.title
     ? `${this.navigationState.code ?? ''} ${this.navigationState.title}`.trim()
     : 'Contenido del subtema';
-  protected readonly backUrl = this.navigationState.unitId
-    ? `/enciclopedia/units/${this.navigationState.unitId}`
-    : '/enciclopedia';
+  protected readonly backUrl = this.navigationState.topicId
+    ? `/enciclopedia/topics/${this.navigationState.topicId}`
+    : this.navigationState.unitId
+      ? `/enciclopedia/units/${this.navigationState.unitId}`
+      : '/enciclopedia';
 
   protected readonly aggregate = signal<ContentAggregate | null>(null);
   protected readonly loading = signal(false);
@@ -83,7 +86,7 @@ export class SubtopicView implements OnInit {
 
     this.loading.set(true);
     this.error.set(null);
-    this.api.getContent(this.subtopicId).subscribe({
+    this.api.getSubtopicContent(this.subtopicId).subscribe({
       next: (aggregate) => {
         this.aggregate.set(aggregate);
         this.answers.set({});
