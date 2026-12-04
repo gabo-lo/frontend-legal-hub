@@ -12,8 +12,9 @@ import {
   TopicResponse,
   UnitResponse,
 } from '@core/admin';
+import { AuthService } from '@core/auth';
 import { getApiErrorMessage } from '@core/api/http-error';
-import { PageHeader } from '@shared';
+import { ConfirmDialogService, PageHeader } from '@shared';
 
 const SUBTOPIC_CODE_PATTERN = /^[0-9]+\.[0-9]+\.[0-9]+$/;
 
@@ -34,6 +35,8 @@ const SUBTOPIC_CODE_PATTERN = /^[0-9]+\.[0-9]+\.[0-9]+$/;
 })
 export class SubtopicsAdmin implements OnInit {
   private readonly api = inject(AdminApiService);
+  private readonly auth = inject(AuthService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   protected readonly units = signal<UnitResponse[]>([]);
   protected readonly topics = signal<TopicResponse[]>([]);
@@ -96,6 +99,7 @@ export class SubtopicsAdmin implements OnInit {
       code: item.code,
       title: item.title,
     });
+    this.markClean();
   }
 
   protected cancelEdit(): void {
@@ -103,6 +107,17 @@ export class SubtopicsAdmin implements OnInit {
     this.form.controls.unitId.enable({ emitEvent: false });
     this.form.controls.topicId.enable({ emitEvent: false });
     this.form.patchValue({ code: '', title: '' });
+    this.markClean();
+  }
+
+  hasUnsavedChanges(): boolean {
+    const { code, title } = this.form.controls;
+    return (code.dirty || title.dirty) && !this.saving() && this.auth.isLoggedIn();
+  }
+
+  private markClean(): void {
+    this.form.controls.code.markAsPristine();
+    this.form.controls.title.markAsPristine();
   }
 
   protected save(): void {
@@ -147,8 +162,8 @@ export class SubtopicsAdmin implements OnInit {
     });
   }
 
-  protected remove(item: SubtopicResponse): void {
-    if (!confirm(`¿Eliminar el subtema ${item.code}?`)) return;
+  protected async remove(item: SubtopicResponse): Promise<void> {
+    if (!(await this.confirmDialog.askDelete(`el subtema ${item.code}`))) return;
     this.api.deleteSubtopic(item.id).subscribe({
       next: () => this.loadSubtopics(item.topicId),
       error: (err: unknown) =>

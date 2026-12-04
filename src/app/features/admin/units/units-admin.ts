@@ -6,8 +6,9 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { AdminApiService, UnitRequest, UnitResponse } from '@core/admin';
+import { AuthService } from '@core/auth';
 import { getApiErrorMessage } from '@core/api/http-error';
-import { PageHeader } from '@shared';
+import { ConfirmDialogService, PageHeader } from '@shared';
 
 @Component({
   selector: 'app-units-admin',
@@ -25,6 +26,8 @@ import { PageHeader } from '@shared';
 })
 export class UnitsAdmin implements OnInit {
   private readonly api = inject(AdminApiService);
+  private readonly auth = inject(AuthService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   protected readonly units = signal<UnitResponse[]>([]);
   protected readonly loading = signal(false);
@@ -60,6 +63,7 @@ export class UnitsAdmin implements OnInit {
   protected edit(unit: UnitResponse): void {
     this.editingId.set(unit.id);
     this.form.setValue({ unitNumber: unit.unitNumber, title: unit.title, objective: unit.objective });
+    this.form.markAsPristine();
   }
 
   protected cancelEdit(): void {
@@ -95,8 +99,12 @@ export class UnitsAdmin implements OnInit {
     });
   }
 
-  protected remove(unit: UnitResponse): void {
-    if (!confirm(`¿Eliminar la unidad ${unit.unitNumber}?`)) return;
+  hasUnsavedChanges(): boolean {
+    return this.form.dirty && !this.saving() && this.auth.isLoggedIn();
+  }
+
+  protected async remove(unit: UnitResponse): Promise<void> {
+    if (!(await this.confirmDialog.askDelete(`la unidad ${unit.unitNumber}`))) return;
     this.error.set(null);
     this.api.deleteUnit(unit.id).subscribe({
       next: () => this.loadUnits(),

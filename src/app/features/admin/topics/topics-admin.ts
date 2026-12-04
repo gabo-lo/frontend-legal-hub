@@ -7,8 +7,9 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { AdminApiService, TopicResponse, UnitResponse } from '@core/admin';
+import { AuthService } from '@core/auth';
 import { getApiErrorMessage } from '@core/api/http-error';
-import { PageHeader } from '@shared';
+import { ConfirmDialogService, PageHeader } from '@shared';
 
 const TOPIC_CODE_PATTERN = /^[0-9]+\.[0-9]+$/;
 
@@ -29,6 +30,8 @@ const TOPIC_CODE_PATTERN = /^[0-9]+\.[0-9]+$/;
 })
 export class TopicsAdmin implements OnInit {
   private readonly api = inject(AdminApiService);
+  private readonly auth = inject(AuthService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   protected readonly units = signal<UnitResponse[]>([]);
   protected readonly topics = signal<TopicResponse[]>([]);
@@ -76,12 +79,24 @@ export class TopicsAdmin implements OnInit {
     this.editingId.set(item.id);
     this.form.controls.unitId.disable({ emitEvent: false });
     this.form.patchValue({ unitId: item.unitId, code: item.code, title: item.title });
+    this.markClean();
   }
 
   protected cancelEdit(): void {
     this.editingId.set(null);
     this.form.controls.unitId.enable({ emitEvent: false });
     this.form.patchValue({ code: '', title: '' });
+    this.markClean();
+  }
+
+  hasUnsavedChanges(): boolean {
+    const { code, title } = this.form.controls;
+    return (code.dirty || title.dirty) && !this.saving() && this.auth.isLoggedIn();
+  }
+
+  private markClean(): void {
+    this.form.controls.code.markAsPristine();
+    this.form.controls.title.markAsPristine();
   }
 
   protected save(): void {
@@ -126,8 +141,8 @@ export class TopicsAdmin implements OnInit {
     });
   }
 
-  protected remove(item: TopicResponse): void {
-    if (!confirm(`¿Eliminar el tema ${item.code}?`)) return;
+  protected async remove(item: TopicResponse): Promise<void> {
+    if (!(await this.confirmDialog.askDelete(`el tema ${item.code}`))) return;
     this.api.deleteTopic(item.id).subscribe({
       next: () => this.loadTopics(item.unitId),
       error: (err: unknown) =>

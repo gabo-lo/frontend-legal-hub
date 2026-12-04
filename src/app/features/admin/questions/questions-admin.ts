@@ -16,8 +16,9 @@ import {
   TopicResponse,
   UnitResponse,
 } from '@core/admin';
+import { AuthService } from '@core/auth';
 import { getApiErrorMessage } from '@core/api/http-error';
-import { PageHeader } from '@shared';
+import { ConfirmDialogService, PageHeader } from '@shared';
 
 type OptionGroup = FormGroup<{ optionText: FormControl<string>; isCorrect: FormControl<boolean> }>;
 
@@ -39,6 +40,8 @@ type OptionGroup = FormGroup<{ optionText: FormControl<string>; isCorrect: FormC
 })
 export class QuestionsAdmin implements OnInit {
   private readonly api = inject(AdminApiService);
+  private readonly auth = inject(AuthService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   protected readonly units = signal<UnitResponse[]>([]);
   protected readonly topics = signal<TopicResponse[]>([]);
@@ -165,6 +168,7 @@ export class QuestionsAdmin implements OnInit {
     this.form.patchValue({ reagent: item.reagent, explanation: item.explanation });
     this.options.clear();
     item.options.forEach((o) => this.options.push(this.createOption(o.optionText, o.isCorrect)));
+    this.markClean();
   }
 
   protected cancelEdit(): void {
@@ -173,6 +177,19 @@ export class QuestionsAdmin implements OnInit {
     this.options.clear();
     this.options.push(this.createOption());
     this.options.push(this.createOption());
+    this.markClean();
+  }
+
+  hasUnsavedChanges(): boolean {
+    const { reagent, explanation } = this.form.controls;
+    const dirty = reagent.dirty || explanation.dirty || this.options.dirty;
+    return dirty && !this.saving() && this.auth.isLoggedIn();
+  }
+
+  private markClean(): void {
+    this.form.controls.reagent.markAsPristine();
+    this.form.controls.explanation.markAsPristine();
+    this.options.markAsPristine();
   }
 
   protected save(): void {
@@ -227,8 +244,9 @@ export class QuestionsAdmin implements OnInit {
     });
   }
 
-  protected remove(item: QuestionResponse): void {
-    if (!this.destinationId() || !confirm('¿Eliminar esta pregunta?')) return;
+  protected async remove(item: QuestionResponse): Promise<void> {
+    if (!this.destinationId()) return;
+    if (!(await this.confirmDialog.askDelete('esta pregunta'))) return;
     this.api.deleteQuestion(item.id).subscribe({
       next: () => this.loadQuestions(),
       error: (err: unknown) =>

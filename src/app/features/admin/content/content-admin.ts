@@ -14,6 +14,7 @@ import {
   TopicResponse,
   UnitResponse,
 } from '@core/admin';
+import { AuthService } from '@core/auth';
 import { getApiErrorMessage } from '@core/api/http-error';
 import { PageHeader } from '@shared';
 
@@ -33,6 +34,7 @@ import { PageHeader } from '@shared';
 })
 export class ContentAdmin implements OnInit {
   private readonly api = inject(AdminApiService);
+  private readonly auth = inject(AuthService);
 
   protected readonly units = signal<UnitResponse[]>([]);
   protected readonly topics = signal<TopicResponse[]>([]);
@@ -152,6 +154,23 @@ export class ContentAdmin implements OnInit {
       mediaUrl: '',
       mediaType: 'NONE',
     });
+    this.markClean();
+  }
+
+  hasUnsavedChanges(): boolean {
+    const { htmlBody, apaReferences, extraData, mediaUrl, mediaType } = this.form.controls;
+    const dirty =
+      htmlBody.dirty || apaReferences.dirty || extraData.dirty || mediaUrl.dirty || mediaType.dirty;
+    return dirty && !this.saving() && this.auth.isLoggedIn();
+  }
+
+  private markClean(): void {
+    const { htmlBody, apaReferences, extraData, mediaUrl, mediaType } = this.form.controls;
+    htmlBody.markAsPristine();
+    apaReferences.markAsPristine();
+    extraData.markAsPristine();
+    mediaUrl.markAsPristine();
+    mediaType.markAsPristine();
   }
 
   protected save(): void {
@@ -188,6 +207,7 @@ export class ContentAdmin implements OnInit {
     action.subscribe({
       next: () => {
         this.saving.set(false);
+        this.markClean();
         this.message.set('Contenido guardado.');
       },
       error: (err: unknown) => {

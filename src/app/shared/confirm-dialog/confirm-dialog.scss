@@ -1,0 +1,30 @@
+.confirm-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  margin: 0 auto 0.75rem;
+  border-radius: 999px;
+  background: rgb(214 189 153 / 0.35);
+  color: var(--color-sand-deep);
+}
+
+.confirm-icon--danger {
+  background: rgb(179 75 63 / 0.12);
+  color: #b34b3f;
+}
+
+.confirm-title {
+  margin: 0 0 0.35rem;
+  color: var(--color-ink);
+  font-size: 1.2rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.confirm-message {
+  color: var(--color-muted);
+  line-height: 1.6;
+  text-align: center;
+}

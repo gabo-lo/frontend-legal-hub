@@ -14,8 +14,9 @@ import {
   TopicResponse,
   UnitResponse,
 } from '@core/admin';
+import { AuthService } from '@core/auth';
 import { getApiErrorMessage } from '@core/api/http-error';
-import { PageHeader } from '@shared';
+import { ConfirmDialogService, PageHeader } from '@shared';
 
 @Component({
   selector: 'app-cards-admin',
@@ -34,6 +35,8 @@ import { PageHeader } from '@shared';
 })
 export class CardsAdmin implements OnInit {
   private readonly api = inject(AdminApiService);
+  private readonly auth = inject(AuthService);
+  private readonly confirmDialog = inject(ConfirmDialogService);
 
   protected readonly units = signal<UnitResponse[]>([]);
   protected readonly topics = signal<TopicResponse[]>([]);
@@ -138,11 +141,23 @@ export class CardsAdmin implements OnInit {
   protected edit(item: CardResponse): void {
     this.editingId.set(item.id);
     this.form.patchValue({ title: item.title, description: item.description });
+    this.markClean();
   }
 
   protected cancelEdit(): void {
     this.editingId.set(null);
     this.form.patchValue({ title: '', description: '' });
+    this.markClean();
+  }
+
+  hasUnsavedChanges(): boolean {
+    const { title, description } = this.form.controls;
+    return (title.dirty || description.dirty) && !this.saving() && this.auth.isLoggedIn();
+  }
+
+  private markClean(): void {
+    this.form.controls.title.markAsPristine();
+    this.form.controls.description.markAsPristine();
   }
 
   protected save(): void {
@@ -187,8 +202,9 @@ export class CardsAdmin implements OnInit {
     });
   }
 
-  protected remove(item: CardResponse): void {
-    if (!this.destinationId() || !confirm(`¿Eliminar la tarjeta "${item.title}"?`)) return;
+  protected async remove(item: CardResponse): Promise<void> {
+    if (!this.destinationId()) return;
+    if (!(await this.confirmDialog.askDelete(`la tarjeta "${item.title}"`))) return;
     this.api.deleteCard(item.id).subscribe({
       next: () => this.loadCards(),
       error: (err: unknown) =>

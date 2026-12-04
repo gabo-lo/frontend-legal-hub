@@ -29,11 +29,20 @@ export class AdminLogin {
   protected readonly hidePassword = signal(true);
   protected readonly loading = signal(false);
   protected readonly error = signal<string | null>(null);
+  private loginSucceeded = false;
 
   protected readonly form = new FormGroup({
     username: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     password: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
   });
+
+  hasUnsavedChanges(): boolean {
+    if (this.loginSucceeded) {
+      return false;
+    }
+    const { username, password } = this.form.getRawValue();
+    return username.length > 0 || password.length > 0;
+  }
 
   protected togglePassword(event: MouseEvent): void {
     event.stopPropagation();
@@ -50,6 +59,7 @@ export class AdminLogin {
     this.authService.login(this.form.getRawValue()).subscribe({
       next: () => {
         this.loading.set(false);
+        this.loginSucceeded = true;
         void this.router.navigate(['/admin']);
       },
       error: (err: unknown) => {
