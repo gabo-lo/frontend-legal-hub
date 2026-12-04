@@ -16,6 +16,13 @@
 
       <div class="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
         <a
+          routerLink="/enciclopedia"
+          class="hidden rounded-full px-3 py-2 text-sm font-semibold text-ink transition hover:bg-sand/30 sm:inline-flex"
+        >
+          Enciclopedia
+        </a>
+
+        <a
           mat-icon-button
           routerLink="/quiz"
           matTooltip="Practicar"
@@ -26,7 +33,7 @@
         </a>
 
         <a
-          routerLink="/login"
+          routerLink="/admin/login"
           class="whitespace-nowrap rounded-full bg-sand px-3.5 py-2 text-sm font-semibold text-ink shadow-sm transition hover:bg-sand-dark hover:text-white focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sand-deep sm:px-5 sm:py-2.5"
         >
           Iniciar sesión

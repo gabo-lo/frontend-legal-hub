@@ -31,9 +31,14 @@ export interface ContentRequest {
   mediaType: MediaType;
 }
 
-export interface ContentResponse extends ContentRequest {
+export interface ContentResponse {
   id: number;
-  subtopicId: number;
+  htmlBody: string;
+  apaReferences: string | null;
+  extraData: string | null;
+  mediaUrl: string | null;
+  mediaType: MediaType;
+  updatedAt: string;
 }
 
 export interface CardRequest {

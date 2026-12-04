@@ -1,0 +1,134 @@
+<main class="public-page">
+  <app-page-header [title]="pageTitle" icon="article" [backUrl]="backUrl" />
+
+  @if (loading()) {
+    <p class="public-muted">Cargando contenido...</p>
+  } @else if (error()) {
+    <p class="public-error" role="alert">{{ error() }}</p>
+    <button type="button" class="public-button" (click)="load()">Reintentar</button>
+  } @else if (aggregate(); as data) {
+    @if (data.content; as content) {
+      <article class="content-card">
+        <div class="rich-content" [innerHTML]="content.htmlBody"></div>
+
+        @if (content.mediaType === 'IMAGE' && content.mediaUrl) {
+          <figure class="media">
+            <img [src]="content.mediaUrl ?? ''" alt="Imagen del subtema" />
+          </figure>
+        } @else if (content.mediaType === 'VIDEO' && content.mediaUrl) {
+          <figure class="media">
+            @if (mediaEmbedUrl(); as embedUrl) {
+              <iframe
+                [src]="embedUrl"
+                title="Video del subtema"
+                allow="
+                  accelerometer;
+                  autoplay;
+                  clipboard-write;
+                  encrypted-media;
+                  gyroscope;
+                  picture-in-picture;
+                "
+                allowfullscreen
+              ></iframe>
+            } @else {
+              <video [src]="content.mediaUrl ?? ''" controls></video>
+            }
+          </figure>
+        }
+
+        @if (content.apaReferences) {
+          <section class="extra-section">
+            <h2>Referencias</h2>
+            <p class="pre-line">{{ content.apaReferences }}</p>
+          </section>
+        }
+
+        @if (content.extraData) {
+          <section class="extra-section">
+            <h2>Datos extras</h2>
+            <p class="pre-line">{{ content.extraData }}</p>
+          </section>
+        }
+      </article>
+    } @else {
+      <p class="public-muted">Este subtema todavía no tiene contenido publicado.</p>
+    }
+
+    @if (data.cards.length) {
+      <section class="cards-section" aria-labelledby="cards-title">
+        <h2 id="cards-title">Tarjetas de refuerzo</h2>
+        <div class="card-grid">
+          @for (card of data.cards; track card.id) {
+            <article class="reinforcement-card">
+              <h3>{{ card.title }}</h3>
+              <p>{{ card.description }}</p>
+            </article>
+          }
+        </div>
+      </section>
+    }
+
+    @if (data.questions.length) {
+      <section class="quiz-section" aria-labelledby="quiz-title">
+        <div class="quiz-head">
+          <div>
+            <h2 id="quiz-title">Quiz de autoevaluación</h2>
+            <p class="public-muted">
+              {{ score().correct }} de {{ score().total }} correctas · {{ score().answered }}
+              respondidas
+            </p>
+          </div>
+          @if (score().answered > 0) {
+            <button mat-stroked-button type="button" (click)="resetQuiz()">
+              <mat-icon>refresh</mat-icon>
+              Reintentar
+            </button>
+          }
+        </div>
+
+        <div class="question-list">
+          @for (question of data.questions; track question.id; let questionIndex = $index) {
+            <article class="question-card">
+              <h3>
+                <span class="question-number">{{ questionIndex + 1 }}</span>
+                {{ question.reagent }}
+              </h3>
+
+              <div class="option-list">
+                @for (option of question.options; track option.id; let optionIndex = $index) {
+                  <button
+                    type="button"
+                    class="option"
+                    [class.option--correct]="isRevealed(question) && option.isCorrect"
+                    [class.option--wrong]="isWrongSelection(question, option)"
+                    [class.option--muted]="
+                      isRevealed(question) &&
+                      !option.isCorrect &&
+                      selectedOptionId(question) !== option.id
+                    "
+                    [disabled]="isRevealed(question)"
+                    (click)="selectOption(question, option)"
+                  >
+                    <span class="option-marker">{{ optionIndex + 1 }}</span>
+                    <span>{{ option.optionText }}</span>
+                  </button>
+                }
+              </div>
+
+              @if (isRevealed(question)) {
+                <p
+                  class="answer-feedback"
+                  [class.answer-feedback--correct]="isCorrectSelection(question)"
+                >
+                  {{ isCorrectSelection(question) ? '¡Correcto!' : 'Respuesta incorrecta.' }}
+                </p>
+                <p class="explanation">{{ question.explanation }}</p>
+              }
+            </article>
+          }
+        </div>
+      </section>
+    }
+  }
+</main>

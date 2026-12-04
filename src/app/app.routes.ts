@@ -13,6 +13,24 @@ export const routes: Routes = [
         loadComponent: () => import('./features/home/home').then((m) => m.Home),
       },
       {
+        path: 'enciclopedia',
+        title: 'Enciclopedia | LegalHub',
+        loadComponent: () =>
+          import('./features/public/encyclopedia/encyclopedia').then((m) => m.Encyclopedia),
+      },
+      {
+        path: 'enciclopedia/units/:unitId',
+        title: 'Unidad | LegalHub',
+        loadComponent: () =>
+          import('./features/public/unit-detail/unit-detail').then((m) => m.UnitDetail),
+      },
+      {
+        path: 'enciclopedia/subtopics/:subtopicId',
+        title: 'Subtema | LegalHub',
+        loadComponent: () =>
+          import('./features/public/subtopic-view/subtopic-view').then((m) => m.SubtopicView),
+      },
+      {
         path: 'admin/login',
         title: 'Admin Login | LegalHub',
         loadComponent: () => import('./features/admin/login/login').then((m) => m.AdminLogin),
@@ -26,46 +44,53 @@ export const routes: Routes = [
           {
             path: 'units',
             title: 'Unidades | Admin',
-            loadComponent: () => import('./features/admin/units/units-admin').then((m) => m.UnitsAdmin),
+            loadComponent: () =>
+              import('./features/admin/units/units-admin').then((m) => m.UnitsAdmin),
           },
           {
             path: 'subtopics',
             title: 'Subtemas | Admin',
-            loadComponent: () => import('./features/admin/subtopics/subtopics-admin').then((m) => m.SubtopicsAdmin),
+            loadComponent: () =>
+              import('./features/admin/subtopics/subtopics-admin').then((m) => m.SubtopicsAdmin),
           },
           {
             path: 'content',
             title: 'Contenido | Admin',
-            loadComponent: () => import('./features/admin/content/content-admin').then((m) => m.ContentAdmin),
+            loadComponent: () =>
+              import('./features/admin/content/content-admin').then((m) => m.ContentAdmin),
           },
           {
             path: 'cards',
             title: 'Tarjetas | Admin',
-            loadComponent: () => import('./features/admin/cards/cards-admin').then((m) => m.CardsAdmin),
+            loadComponent: () =>
+              import('./features/admin/cards/cards-admin').then((m) => m.CardsAdmin),
           },
           {
             path: 'questions',
             title: 'Preguntas | Admin',
-            loadComponent: () => import('./features/admin/questions/questions-admin').then((m) => m.QuestionsAdmin),
+            loadComponent: () =>
+              import('./features/admin/questions/questions-admin').then((m) => m.QuestionsAdmin),
           },
         ],
       },
       {
         path: 'temas',
         title: 'Temas | LegalHub',
-        loadComponent: () => import('./features/placeholder/placeholder').then((m) => m.Placeholder),
-        data: { title: 'Temas', icon: 'menu_book' },
+        loadComponent: () =>
+          import('./features/public/encyclopedia/encyclopedia').then((m) => m.Encyclopedia),
       },
       {
         path: 'quiz/general',
         title: 'Quiz general | LegalHub',
-        loadComponent: () => import('./features/placeholder/placeholder').then((m) => m.Placeholder),
+        loadComponent: () =>
+          import('./features/placeholder/placeholder').then((m) => m.Placeholder),
         data: { title: 'Quiz general', icon: 'checklist' },
       },
       {
         path: 'quiz',
         title: 'Quiz | LegalHub',
-        loadComponent: () => import('./features/placeholder/placeholder').then((m) => m.Placeholder),
+        loadComponent: () =>
+          import('./features/placeholder/placeholder').then((m) => m.Placeholder),
         data: { title: 'Quiz', icon: 'quiz' },
       },
       {

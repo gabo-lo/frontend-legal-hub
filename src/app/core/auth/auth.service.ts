@@ -4,7 +4,7 @@ import { tap } from 'rxjs';
 import { API_URL } from '@core/api/api.config';
 import { LoginRequest, LoginResponse, MeResponse } from './auth.model';
 
-const TOKEN_KEY = 'legalhub_token';
+const TOKEN_KEY = 'legalhub.accessToken';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -19,17 +19,17 @@ export class AuthService {
   login(request: LoginRequest) {
     return this.http.post<LoginResponse>(`${API_URL}/auth/login`, request).pipe(
       tap((response) => {
-        localStorage.setItem(TOKEN_KEY, response.token);
-        this.tokenState.set(response.token);
+        localStorage.setItem(TOKEN_KEY, response.accessToken);
+        this.tokenState.set(response.accessToken);
         this.userState.set({ username: response.username, role: response.role });
       }),
     );
   }
 
   loadMe() {
-    return this.http.get<MeResponse>(`${API_URL}/auth/me`).pipe(
-      tap((me) => this.userState.set(me)),
-    );
+    return this.http
+      .get<MeResponse>(`${API_URL}/auth/me`)
+      .pipe(tap((me) => this.userState.set(me)));
   }
 
   logout(): void {

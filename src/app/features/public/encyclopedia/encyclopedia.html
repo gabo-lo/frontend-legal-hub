@@ -1,0 +1,31 @@
+<main class="public-page">
+  <app-page-header title="Enciclopedia jurídica" icon="menu_book" />
+
+  <p class="public-intro">
+    Explora las unidades de estudio y consulta el contenido, las tarjetas de refuerzo y el quiz de
+    autoevaluación de cada subtema.
+  </p>
+
+  @if (loading()) {
+    <p class="public-muted">Cargando unidades...</p>
+  } @else if (error()) {
+    <p class="public-error" role="alert">{{ error() }}</p>
+    <button type="button" class="public-button" (click)="loadUnits()">Reintentar</button>
+  } @else if (!units().length) {
+    <p class="public-muted">Todavía no hay unidades publicadas.</p>
+  } @else {
+    <section class="unit-grid" aria-label="Unidades de estudio">
+      @for (unit of units(); track unit.id) {
+        <a class="unit-card" [routerLink]="['/enciclopedia/units', unit.id]">
+          <span class="unit-number">Unidad {{ unit.unitNumber }}</span>
+          <span class="unit-title">{{ unit.title }}</span>
+          <span class="unit-objective">{{ unit.objective }}</span>
+          <span class="unit-action">
+            Explorar subtemas
+            <mat-icon>arrow_forward</mat-icon>
+          </span>
+        </a>
+      }
+    </section>
+  }
+</main>
