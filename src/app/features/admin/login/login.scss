@@ -1,0 +1,49 @@
+.login-page {
+  min-height: calc(100dvh - 5rem);
+  display: grid;
+  place-items: center;
+  padding: 2rem 1rem;
+}
+
+.login-card {
+  width: min(100%, 440px);
+  padding: 2rem;
+  border-radius: 1.25rem;
+}
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: #9c7a4a;
+  font-weight: 700;
+  margin-bottom: 1rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: 1.75rem;
+  color: #2b2118;
+}
+
+.muted {
+  color: #6e6155;
+  margin: 0.35rem 0 1.25rem;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.submit-btn {
+  margin-top: 0.5rem;
+  width: 100%;
+}
+
+.error-msg {
+  color: #b3261e;
+  margin: 0;
+  font-size: 0.9rem;
+}

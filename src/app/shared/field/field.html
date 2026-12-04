@@ -1,0 +1,103 @@
+<section [formGroup]="formGroup()">
+  @switch (field().type) {
+    @case ('text') {
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>{{ field().label }}</mat-label>
+        <input
+          matInput
+          [readonly]="field().readonly ?? false"
+          type="text"
+          [formControlName]="field().name"
+          [placeholder]="field().placeholder || ''"
+          [maxlength]="field().maxLength ?? null"
+          (input)="onInputChange($event)"
+        />
+        @if (formGroup().get(field().name)?.hasError('required') && formGroup().get(field().name)?.touched) {
+          <mat-error>{{ field().errorMessages?.['required'] || 'El campo ' + field().label + ' es requerido' }}</mat-error>
+        }
+        @if (formGroup().get(field().name)?.hasError('maxlength')) {
+          <mat-error>{{ field().errorMessages?.['maxlength'] || 'El campo es demasiado largo' }}</mat-error>
+        }
+      </mat-form-field>
+    }
+    @case ('textarea') {
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>{{ field().label }}</mat-label>
+        <textarea
+          matInput
+          [readonly]="field().readonly ?? false"
+          [formControlName]="field().name"
+          [placeholder]="field().placeholder || ''"
+          [rows]="field().rows ?? 4"
+          (input)="onInputChange($event)"
+        ></textarea>
+        @if (formGroup().get(field().name)?.hasError('required') && formGroup().get(field().name)?.touched) {
+          <mat-error>{{ field().errorMessages?.['required'] || 'El campo ' + field().label + ' es requerido' }}</mat-error>
+        }
+      </mat-form-field>
+    }
+    @case ('password') {
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>{{ field().label }}</mat-label>
+        <input
+          matInput
+          [readonly]="field().readonly ?? false"
+          [type]="hidePassword() ? 'password' : 'text'"
+          [formControlName]="field().name"
+          [placeholder]="field().placeholder || ''"
+          (input)="onInputChange($event)"
+        />
+        <button mat-icon-button matSuffix type="button" (click)="togglePasswordVisibility($event)" aria-label="Mostrar u ocultar contraseña">
+          <mat-icon>{{ hidePassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+        </button>
+        @if (formGroup().get(field().name)?.hasError('required') && formGroup().get(field().name)?.touched) {
+          <mat-error>{{ field().errorMessages?.['required'] || 'El campo ' + field().label + ' es requerido' }}</mat-error>
+        }
+      </mat-form-field>
+    }
+    @case ('number') {
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>{{ field().label }}</mat-label>
+        <input
+          matInput
+          [readonly]="field().readonly ?? false"
+          type="number"
+          [formControlName]="field().name"
+          [placeholder]="field().placeholder || ''"
+          [min]="field().min ?? null"
+          [max]="field().max ?? null"
+          (input)="onInputChange($event)"
+        />
+        @if (formGroup().get(field().name)?.hasError('required') && formGroup().get(field().name)?.touched) {
+          <mat-error>{{ field().errorMessages?.['required'] || 'El campo ' + field().label + ' es requerido' }}</mat-error>
+        }
+        @if (formGroup().get(field().name)?.hasError('min')) {
+          <mat-error>{{ field().errorMessages?.['min'] || 'El valor mínimo es ' + field().min }}</mat-error>
+        }
+      </mat-form-field>
+    }
+    @case ('boolean') {
+      <div class="flex items-center gap-3 py-2">
+        <mat-slide-toggle [id]="field().name" [formControlName]="field().name" (change)="onSlideToggleChange($event)">
+          {{ field().label }}
+        </mat-slide-toggle>
+      </div>
+    }
+    @case ('select') {
+      <mat-form-field appearance="outline" class="w-full">
+        <mat-label>{{ field().label }}</mat-label>
+        <mat-select [formControlName]="field().name" [placeholder]="field().placeholder || ''" (selectionChange)="onSelectChange($event)">
+          @for (option of field().options; track option.value) {
+            <mat-option [value]="option.value">{{ option.label }}</mat-option>
+          }
+        </mat-select>
+        @if (formGroup().get(field().name)?.hasError('required') && formGroup().get(field().name)?.touched) {
+          <mat-error>{{ field().errorMessages?.['required'] || 'El campo ' + field().label + ' es requerido' }}</mat-error>
+        }
+      </mat-form-field>
+    }
+    @default {
+      <p>Tipo de campo no soportado: {{ field().type }}</p>
+    }
+  }
+</section>

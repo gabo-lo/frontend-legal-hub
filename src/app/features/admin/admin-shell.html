@@ -1,0 +1,36 @@
+<main class="admin-page">
+  <div class="admin-layout">
+    <aside class="admin-nav">
+      <p class="admin-nav-title">Panel admin</p>
+      <a routerLink="/admin/units" routerLinkActive="active" class="admin-link">
+        <mat-icon>menu_book</mat-icon><span>Unidades</span>
+      </a>
+      <a routerLink="/admin/subtopics" routerLinkActive="active" class="admin-link">
+        <mat-icon>account_tree</mat-icon><span>Subtemas</span>
+      </a>
+      <a routerLink="/admin/content" routerLinkActive="active" class="admin-link">
+        <mat-icon>article</mat-icon><span>Contenido</span>
+      </a>
+      <a routerLink="/admin/cards" routerLinkActive="active" class="admin-link">
+        <mat-icon>style</mat-icon><span>Tarjetas</span>
+      </a>
+      <a routerLink="/admin/questions" routerLinkActive="active" class="admin-link">
+        <mat-icon>quiz</mat-icon><span>Preguntas</span>
+      </a>
+
+      <div class="admin-nav-footer">
+        @if (user(); as me) {
+          <p class="admin-user">{{ me.username }}</p>
+        }
+        <button mat-stroked-button type="button" (click)="logout()">
+          <mat-icon>logout</mat-icon>
+          Salir
+        </button>
+      </div>
+    </aside>
+
+    <section class="admin-content">
+      <router-outlet />
+    </section>
+  </div>
+</main>

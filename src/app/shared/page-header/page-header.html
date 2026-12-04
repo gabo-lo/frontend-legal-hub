@@ -1,0 +1,16 @@
+<header class="page-header">
+  @if (backUrl()) {
+    <a mat-icon-button [routerLink]="backUrl()" aria-label="Volver">
+      <mat-icon>arrow_back</mat-icon>
+    </a>
+    <span class="separator" aria-hidden="true">|</span>
+  }
+  <section class="header-content">
+    @if (icon()) {
+      <span class="icon-container" aria-hidden="true">
+        <mat-icon class="header-icon">{{ icon() }}</mat-icon>
+      </span>
+    }
+    <h1 class="header-title">{{ title() }}</h1>
+  </section>
+</header>

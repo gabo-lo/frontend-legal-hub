@@ -1,0 +1,73 @@
+<app-page-header title="Unidades" icon="menu_book" />
+
+<div class="admin-grid">
+  <mat-card class="panel">
+    <h2>{{ editingId() ? 'Editar unidad' : 'Nueva unidad' }}</h2>
+    <form [formGroup]="form" (ngSubmit)="save()" class="form-col">
+      <mat-form-field appearance="outline">
+        <mat-label>Número de unidad</mat-label>
+        <input matInput type="number" formControlName="unitNumber" min="1" />
+        @if (form.controls.unitNumber.touched && form.controls.unitNumber.invalid) {
+          <mat-error>Ingresa un número válido (>= 1)</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Título</mat-label>
+        <input matInput formControlName="title" />
+        @if (form.controls.title.touched && form.controls.title.invalid) {
+          <mat-error>El título es requerido</mat-error>
+        }
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Objetivo</mat-label>
+        <textarea matInput rows="4" formControlName="objective"></textarea>
+        @if (form.controls.objective.touched && form.controls.objective.invalid) {
+          <mat-error>El objetivo es requerido</mat-error>
+        }
+      </mat-form-field>
+
+      @if (error()) {
+        <p class="error-msg" role="alert">{{ error() }}</p>
+      }
+
+      <div class="actions">
+        @if (editingId()) {
+          <button mat-button type="button" (click)="cancelEdit()">Cancelar</button>
+        }
+        <button mat-flat-button color="primary" type="submit" [disabled]="saving()">
+          {{ saving() ? 'Guardando...' : (editingId() ? 'Actualizar' : 'Crear unidad') }}
+        </button>
+      </div>
+    </form>
+  </mat-card>
+
+  <mat-card class="panel">
+    <h2>Unidades registradas</h2>
+    @if (loading()) {
+      <p class="muted">Cargando...</p>
+    } @else if (!units().length) {
+      <p class="muted">No hay unidades. Crea la primera para empezar a cargar contenido.</p>
+    } @else {
+      <div class="list">
+        @for (unit of units(); track unit.id) {
+          <div class="list-item">
+            <div class="list-main">
+              <p class="item-title">Unidad {{ unit.unitNumber }}: {{ unit.title }}</p>
+              <p class="item-sub">{{ unit.objective }}</p>
+            </div>
+            <div class="item-actions">
+              <button mat-icon-button type="button" (click)="edit(unit)" aria-label="Editar">
+                <mat-icon>edit</mat-icon>
+              </button>
+              <button mat-icon-button type="button" (click)="remove(unit)" aria-label="Eliminar">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </mat-card>
+</div>

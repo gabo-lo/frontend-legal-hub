@@ -1,0 +1,61 @@
+import { Component, inject, signal } from '@angular/core';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { Router } from '@angular/router';
+import { AuthService } from '@core/auth';
+import { getApiErrorMessage } from '@core/api/http-error';
+
+@Component({
+  selector: 'app-admin-login',
+  imports: [
+    ReactiveFormsModule,
+    MatCardModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatButtonModule,
+    MatIconModule,
+  ],
+  templateUrl: './login.html',
+  styleUrl: './login.scss',
+})
+export class AdminLogin {
+  private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
+
+  protected readonly hidePassword = signal(true);
+  protected readonly loading = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  protected readonly form = new FormGroup({
+    username: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    password: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+  });
+
+  protected togglePassword(event: MouseEvent): void {
+    event.stopPropagation();
+    this.hidePassword.update((value) => !value);
+  }
+
+  protected submit(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
+    }
+    this.loading.set(true);
+    this.error.set(null);
+    this.authService.login(this.form.getRawValue()).subscribe({
+      next: () => {
+        this.loading.set(false);
+        void this.router.navigate(['/admin']);
+      },
+      error: (err: unknown) => {
+        this.loading.set(false);
+        this.error.set(getApiErrorMessage(err, 'No se pudo iniciar sesión.'));
+      },
+    });
+  }
+}

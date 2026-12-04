@@ -1,0 +1,8 @@
+.panel { padding: 1.25rem; border-radius: 1rem; max-width: 980px; }
+.form-col { display: flex; flex-direction: column; gap: 0.25rem; }
+.row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.actions { display: flex; justify-content: flex-end; margin-top: 0.5rem; }
+.muted { color: #6e6155; margin: 0; }
+.error-msg { color: #b3261e; margin: 0; }
+.ok-msg { color: #2e6b3a; margin: 0; }
+@media (max-width: 800px) { .row-2 { grid-template-columns: 1fr; } }

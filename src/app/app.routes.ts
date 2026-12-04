@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
-
-const placeholder = () => import('./features/placeholder/placeholder').then((m) => m.Placeholder);
+import { authGuard } from '@core/auth';
 
 export const routes: Routes = [
   {
@@ -14,94 +13,60 @@ export const routes: Routes = [
         loadComponent: () => import('./features/home/home').then((m) => m.Home),
       },
       {
+        path: 'admin/login',
+        title: 'Admin Login | LegalHub',
+        loadComponent: () => import('./features/admin/login/login').then((m) => m.AdminLogin),
+      },
+      {
+        path: 'admin',
+        canActivate: [authGuard],
+        loadComponent: () => import('./features/admin/admin-shell').then((m) => m.AdminShell),
+        children: [
+          { path: '', pathMatch: 'full', redirectTo: 'units' },
+          {
+            path: 'units',
+            title: 'Unidades | Admin',
+            loadComponent: () => import('./features/admin/units/units-admin').then((m) => m.UnitsAdmin),
+          },
+          {
+            path: 'subtopics',
+            title: 'Subtemas | Admin',
+            loadComponent: () => import('./features/admin/subtopics/subtopics-admin').then((m) => m.SubtopicsAdmin),
+          },
+          {
+            path: 'content',
+            title: 'Contenido | Admin',
+            loadComponent: () => import('./features/admin/content/content-admin').then((m) => m.ContentAdmin),
+          },
+          {
+            path: 'cards',
+            title: 'Tarjetas | Admin',
+            loadComponent: () => import('./features/admin/cards/cards-admin').then((m) => m.CardsAdmin),
+          },
+          {
+            path: 'questions',
+            title: 'Preguntas | Admin',
+            loadComponent: () => import('./features/admin/questions/questions-admin').then((m) => m.QuestionsAdmin),
+          },
+        ],
+      },
+      {
         path: 'temas',
         title: 'Temas | LegalHub',
-        loadComponent: placeholder,
+        loadComponent: () => import('./features/placeholder/placeholder').then((m) => m.Placeholder),
         data: { title: 'Temas', icon: 'menu_book' },
       },
       {
         path: 'quiz/general',
         title: 'Quiz general | LegalHub',
-        loadComponent: placeholder,
+        loadComponent: () => import('./features/placeholder/placeholder').then((m) => m.Placeholder),
         data: { title: 'Quiz general', icon: 'checklist' },
       },
       {
         path: 'quiz',
         title: 'Quiz | LegalHub',
-        loadComponent: placeholder,
+        loadComponent: () => import('./features/placeholder/placeholder').then((m) => m.Placeholder),
         data: { title: 'Quiz', icon: 'quiz' },
-      },
-      {
-        path: 'progreso',
-        title: 'Progreso | LegalHub',
-        loadComponent: placeholder,
-        data: { title: 'Progreso', icon: 'monitoring' },
-      },
-      {
-        path: 'recursos',
-        title: 'Recursos | LegalHub',
-        loadComponent: placeholder,
-        data: { title: 'Recursos', icon: 'library_books' },
-      },
-      {
-        path: 'notificaciones',
-        title: 'Notificaciones | LegalHub',
-        loadComponent: placeholder,
-        data: { title: 'Notificaciones', icon: 'notifications' },
-      },
-      {
-        path: 'configuracion',
-        title: 'Configuración | LegalHub',
-        loadComponent: placeholder,
-        data: { title: 'Configuración', icon: 'settings' },
-      },
-      {
-        path: 'login',
-        title: 'Iniciar sesión | LegalHub',
-        loadComponent: placeholder,
-        data: { title: 'Iniciar sesión', icon: 'login' },
-      },
-      {
-        path: 'constitucional',
-        title: 'Derecho Constitucional | LegalHub',
-        loadComponent: placeholder,
-        data: { title: 'Derecho Constitucional', icon: 'balance' },
-      },
-      {
-        path: 'civil',
-        title: 'Derecho Civil | LegalHub',
-        loadComponent: placeholder,
-        data: { title: 'Derecho Civil', icon: 'description' },
-      },
-      {
-        path: 'penal',
-        title: 'Derecho Penal | LegalHub',
-        loadComponent: placeholder,
-        data: { title: 'Derecho Penal', icon: 'gavel' },
-      },
-      {
-        path: 'laboral',
-        title: 'Derecho Laboral | LegalHub',
-        loadComponent: placeholder,
-        data: { title: 'Derecho Laboral', icon: 'work' },
-      },
-      {
-        path: 'mercantil',
-        title: 'Derecho Mercantil | LegalHub',
-        loadComponent: placeholder,
-        data: { title: 'Derecho Mercantil', icon: 'business' },
-      },
-      {
-        path: 'administrativo',
-        title: 'Derecho Administrativo | LegalHub',
-        loadComponent: placeholder,
-        data: { title: 'Derecho Administrativo', icon: 'account_balance' },
-      },
-      {
-        path: 'procesal',
-        title: 'Derecho Procesal | LegalHub',
-        loadComponent: placeholder,
-        data: { title: 'Derecho Procesal', icon: 'folder' },
       },
       {
         path: '**',

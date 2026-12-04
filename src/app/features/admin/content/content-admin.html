@@ -1,0 +1,69 @@
+<app-page-header title="Contenido de subtema" icon="article" />
+
+<mat-card class="panel">
+  <form [formGroup]="form" (ngSubmit)="save()" class="form-col">
+    <div class="row-2">
+      <mat-form-field appearance="outline">
+        <mat-label>Unidad</mat-label>
+        <mat-select formControlName="unitId" (selectionChange)="onUnitChange($event.value)">
+          @for (unit of units(); track unit.id) {
+            <mat-option [value]="unit.id">Unidad {{ unit.unitNumber }} - {{ unit.title }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Subtema</mat-label>
+        <mat-select formControlName="subtopicId" (selectionChange)="onSubtopicChange($event.value)">
+          @for (item of subtopics(); track item.id) {
+            <mat-option [value]="item.id">{{ item.code }} — {{ item.title }}</mat-option>
+          }
+        </mat-select>
+        @if (form.controls.subtopicId.touched && form.controls.subtopicId.invalid) { <mat-error>Selecciona un subtema</mat-error> }
+      </mat-form-field>
+    </div>
+
+    @if (loading()) { <p class="muted">Cargando contenido...</p> }
+
+    <mat-form-field appearance="outline">
+      <mat-label>Cuerpo HTML</mat-label>
+      <textarea matInput rows="10" formControlName="htmlBody" placeholder="Contenido HTML del subtema"></textarea>
+      @if (form.controls.htmlBody.touched && form.controls.htmlBody.invalid) { <mat-error>El contenido es requerido</mat-error> }
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Referencias APA</mat-label>
+      <textarea matInput rows="3" formControlName="apaReferences"></textarea>
+    </mat-form-field>
+
+    <mat-form-field appearance="outline">
+      <mat-label>Datos extra</mat-label>
+      <textarea matInput rows="2" formControlName="extraData"></textarea>
+    </mat-form-field>
+
+    <div class="row-2">
+      <mat-form-field appearance="outline">
+        <mat-label>Tipo de medio</mat-label>
+        <mat-select formControlName="mediaType">
+          <mat-option value="NONE">Ninguno</mat-option>
+          <mat-option value="IMAGE">Imagen</mat-option>
+          <mat-option value="VIDEO">Video</mat-option>
+        </mat-select>
+      </mat-form-field>
+
+      <mat-form-field appearance="outline">
+        <mat-label>URL de medio</mat-label>
+        <input matInput formControlName="mediaUrl" placeholder="https://..." />
+      </mat-form-field>
+    </div>
+
+    @if (error()) { <p class="error-msg" role="alert">{{ error() }}</p> }
+    @if (message()) { <p class="ok-msg">{{ message() }}</p> }
+
+    <div class="actions">
+      <button mat-flat-button color="primary" type="submit" [disabled]="saving() || !form.controls.subtopicId.value">
+        {{ saving() ? 'Guardando...' : 'Guardar contenido' }}
+      </button>
+    </div>
+  </form>
+</mat-card>

@@ -1,0 +1,81 @@
+<app-page-header title="Preguntas" icon="quiz" />
+<div class="admin-grid">
+  <mat-card class="panel">
+    <h2>{{ editingId() ? 'Editar pregunta' : 'Nueva pregunta' }}</h2>
+    <form [formGroup]="form" (ngSubmit)="save()" class="form-col">
+      <mat-form-field appearance="outline">
+        <mat-label>Unidad</mat-label>
+        <mat-select formControlName="unitId" (selectionChange)="onUnitChange($event.value)">
+          @for (unit of units(); track unit.id) { <mat-option [value]="unit.id">Unidad {{ unit.unitNumber }} - {{ unit.title }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Subtema</mat-label>
+        <mat-select formControlName="subtopicId" (selectionChange)="onSubtopicChange($event.value)">
+          @for (item of subtopics(); track item.id) { <mat-option [value]="item.id">{{ item.code }} — {{ item.title }}</mat-option> }
+        </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Reactivo (pregunta)</mat-label>
+        <textarea matInput rows="3" formControlName="reagent"></textarea>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Explicación</mat-label>
+        <textarea matInput rows="3" formControlName="explanation"></textarea>
+      </mat-form-field>
+
+      <div class="options-head">
+        <h3>Opciones (2 a 4, marca 1 correcta)</h3>
+        <button mat-stroked-button type="button" (click)="addOption()" [disabled]="options.length >= 4">
+          <mat-icon>add</mat-icon>Agregar
+        </button>
+      </div>
+
+      <div formArrayName="options" class="options-list">
+        @for (opt of options.controls; track $index; let i = $index) {
+          <div class="option-row" [formGroupName]="i">
+            <mat-checkbox formControlName="isCorrect" aria-label="Correcta"></mat-checkbox>
+            <mat-form-field appearance="outline" class="option-field">
+              <mat-label>Opción {{ i + 1 }}</mat-label>
+              <input matInput formControlName="optionText" />
+            </mat-form-field>
+            <button mat-icon-button type="button" (click)="removeOption(i)" [disabled]="options.length <= 2" aria-label="Quitar opción">
+              <mat-icon>close</mat-icon>
+            </button>
+          </div>
+        }
+      </div>
+
+      @if (error()) { <p class="error-msg" role="alert">{{ error() }}</p> }
+      <div class="actions">
+        @if (editingId()) { <button mat-button type="button" (click)="cancelEdit()">Cancelar</button> }
+        <button mat-flat-button color="primary" type="submit" [disabled]="saving()">
+          {{ saving() ? 'Guardando...' : (editingId() ? 'Actualizar' : 'Crear pregunta') }}
+        </button>
+      </div>
+    </form>
+  </mat-card>
+
+  <mat-card class="panel">
+    <h2>Preguntas del subtema</h2>
+    @if (!form.controls.subtopicId.value) { <p class="muted">Selecciona una unidad y un subtema.</p> }
+    @else if (loading()) { <p class="muted">Cargando...</p> }
+    @else if (!questions().length) { <p class="muted">No hay preguntas para este subtema.</p> }
+    @else {
+      <div class="list">
+        @for (item of questions(); track item.id) {
+          <div class="list-item">
+            <div class="list-main">
+              <p class="item-title">{{ item.reagent }}</p>
+              <p class="item-sub">{{ item.options.length }} opciones</p>
+            </div>
+            <div class="item-actions">
+              <button mat-icon-button type="button" (click)="edit(item)" aria-label="Editar"><mat-icon>edit</mat-icon></button>
+              <button mat-icon-button type="button" (click)="remove(item)" aria-label="Eliminar"><mat-icon>delete</mat-icon></button>
+            </div>
+          </div>
+        }
+      </div>
+    }
+  </mat-card>
+</div>
