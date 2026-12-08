@@ -6,15 +6,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
-import {
-  AdminApiService,
-  SubtopicResponse,
-  TopicResponse,
-  UnitResponse,
-} from '@core/admin';
+import { AdminApiService, SubtopicResponse, TopicResponse, UnitResponse } from '@core/admin';
 import { AuthService } from '@core/auth';
 import { getApiErrorMessage } from '@core/api/http-error';
-import { ConfirmDialogService, PageHeader } from '@shared';
+import { ConfirmDialogService, PageHeader, ToastService } from '@shared';
 
 const SUBTOPIC_CODE_PATTERN = /^[0-9]+\.[0-9]+\.[0-9]+$/;
 
@@ -37,6 +32,7 @@ export class SubtopicsAdmin implements OnInit {
   private readonly api = inject(AdminApiService);
   private readonly auth = inject(AuthService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly toastService = inject(ToastService);
 
   protected readonly units = signal<UnitResponse[]>([]);
   protected readonly topics = signal<TopicResponse[]>([]);
@@ -84,7 +80,9 @@ export class SubtopicsAdmin implements OnInit {
       },
       error: (err: unknown) => {
         this.loading.set(false);
-        this.error.set(getApiErrorMessage(err, 'No se pudieron cargar los subtemas.'));
+        const message = getApiErrorMessage(err, 'No se pudieron cargar los subtemas.');
+        this.error.set(message);
+        this.toastService.error('Error al cargar subtemas', message);
       },
     });
   }
@@ -123,6 +121,10 @@ export class SubtopicsAdmin implements OnInit {
   protected save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.toastService.warning(
+        'Faltan datos por capturar',
+        'Revisa los campos marcados en rojo antes de guardar.',
+      );
       return;
     }
 
@@ -132,13 +134,17 @@ export class SubtopicsAdmin implements OnInit {
     const title = value.title.trim();
 
     if (!SUBTOPIC_CODE_PATTERN.test(code)) {
-      this.error.set('El código debe tener el formato 1.1.1 (unidad.tema.subtema).');
+      const message = 'El código debe tener el formato 1.1.1 (unidad.tema.subtema).';
+      this.error.set(message);
+      this.toastService.warning('Código inválido', message);
       return;
     }
 
     const topic = this.topics().find((item) => item.id === topicId);
     if (topic && !code.startsWith(`${topic.code}.`)) {
-      this.error.set(`El código debe empezar con ${topic.code}.`);
+      const message = `El código debe empezar con ${topic.code}.`;
+      this.error.set(message);
+      this.toastService.warning('Código inválido', message);
       return;
     }
 
@@ -152,12 +158,20 @@ export class SubtopicsAdmin implements OnInit {
     action.subscribe({
       next: () => {
         this.saving.set(false);
+        this.toastService.success(
+          id ? 'Subtema actualizado' : 'Subtema creado',
+          id
+            ? 'Los cambios del subtema se guardaron correctamente.'
+            : 'El subtema ya está disponible en el tema.',
+        );
         this.cancelEdit();
         this.loadSubtopics(topicId);
       },
       error: (err: unknown) => {
         this.saving.set(false);
-        this.error.set(getApiErrorMessage(err, 'No se pudo guardar el subtema.'));
+        const message = getApiErrorMessage(err, 'No se pudo guardar el subtema.');
+        this.error.set(message);
+        this.toastService.error('No se pudo guardar el subtema', message);
       },
     });
   }
@@ -165,9 +179,15 @@ export class SubtopicsAdmin implements OnInit {
   protected async remove(item: SubtopicResponse): Promise<void> {
     if (!(await this.confirmDialog.askDelete(`el subtema ${item.code}`))) return;
     this.api.deleteSubtopic(item.id).subscribe({
-      next: () => this.loadSubtopics(item.topicId),
-      error: (err: unknown) =>
-        this.error.set(getApiErrorMessage(err, 'No se pudo eliminar el subtema.')),
+      next: () => {
+        this.toastService.success('Subtema eliminado', `El subtema ${item.code} fue eliminado.`);
+        this.loadSubtopics(item.topicId);
+      },
+      error: (err: unknown) => {
+        const message = getApiErrorMessage(err, 'No se pudo eliminar el subtema.');
+        this.error.set(message);
+        this.toastService.error('No se pudo eliminar el subtema', message);
+      },
     });
   }
 }

@@ -6,3 +6,6 @@ export * from './field/field';
 export * from './field/form-field.model';
 export * from './form-builder/form-builder';
 export * from './page-header/page-header';
+export * from './toast/toast';
+export * from './toast/toast-service';
+export * from './toast/toast.model';

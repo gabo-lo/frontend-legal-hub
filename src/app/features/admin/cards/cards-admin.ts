@@ -16,7 +16,7 @@ import {
 } from '@core/admin';
 import { AuthService } from '@core/auth';
 import { getApiErrorMessage } from '@core/api/http-error';
-import { ConfirmDialogService, PageHeader } from '@shared';
+import { ConfirmDialogService, PageHeader, ToastService } from '@shared';
 
 @Component({
   selector: 'app-cards-admin',
@@ -37,6 +37,7 @@ export class CardsAdmin implements OnInit {
   private readonly api = inject(AdminApiService);
   private readonly auth = inject(AuthService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly toastService = inject(ToastService);
 
   protected readonly units = signal<UnitResponse[]>([]);
   protected readonly topics = signal<TopicResponse[]>([]);
@@ -122,9 +123,7 @@ export class CardsAdmin implements OnInit {
     this.loading.set(true);
     this.error.set(null);
     const request =
-      this.target === 'TOPIC'
-        ? this.api.getTopicContent(id)
-        : this.api.getSubtopicContent(id);
+      this.target === 'TOPIC' ? this.api.getTopicContent(id) : this.api.getSubtopicContent(id);
 
     request.subscribe({
       next: (res) => {
@@ -133,7 +132,9 @@ export class CardsAdmin implements OnInit {
       },
       error: (err: unknown) => {
         this.loading.set(false);
-        this.error.set(getApiErrorMessage(err, 'No se pudieron cargar las tarjetas.'));
+        const message = getApiErrorMessage(err, 'No se pudieron cargar las tarjetas.');
+        this.error.set(message);
+        this.toastService.error('Error al cargar tarjetas', message);
       },
     });
   }
@@ -163,14 +164,18 @@ export class CardsAdmin implements OnInit {
   protected save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.toastService.warning(
+        'Faltan datos por capturar',
+        'Revisa los campos requeridos antes de guardar.',
+      );
       return;
     }
 
     const id = this.destinationId();
     if (!id) {
-      this.error.set(
-        this.target === 'TOPIC' ? 'Selecciona un tema.' : 'Selecciona un subtema.',
-      );
+      const message = this.target === 'TOPIC' ? 'Selecciona un tema.' : 'Selecciona un subtema.';
+      this.error.set(message);
+      this.toastService.warning('Falta seleccionar destino', message);
       return;
     }
 
@@ -192,12 +197,20 @@ export class CardsAdmin implements OnInit {
     action.subscribe({
       next: () => {
         this.saving.set(false);
+        this.toastService.success(
+          editingId ? 'Tarjeta actualizada' : 'Tarjeta creada',
+          editingId
+            ? 'Los cambios de la tarjeta se guardaron correctamente.'
+            : 'La tarjeta de refuerzo ya está disponible.',
+        );
         this.cancelEdit();
         this.loadCards();
       },
       error: (err: unknown) => {
         this.saving.set(false);
-        this.error.set(getApiErrorMessage(err, 'No se pudo guardar la tarjeta.'));
+        const message = getApiErrorMessage(err, 'No se pudo guardar la tarjeta.');
+        this.error.set(message);
+        this.toastService.error('No se pudo guardar la tarjeta', message);
       },
     });
   }
@@ -206,9 +219,15 @@ export class CardsAdmin implements OnInit {
     if (!this.destinationId()) return;
     if (!(await this.confirmDialog.askDelete(`la tarjeta "${item.title}"`))) return;
     this.api.deleteCard(item.id).subscribe({
-      next: () => this.loadCards(),
-      error: (err: unknown) =>
-        this.error.set(getApiErrorMessage(err, 'No se pudo eliminar la tarjeta.')),
+      next: () => {
+        this.toastService.success('Tarjeta eliminada', `La tarjeta "${item.title}" fue eliminada.`);
+        this.loadCards();
+      },
+      error: (err: unknown) => {
+        const message = getApiErrorMessage(err, 'No se pudo eliminar la tarjeta.');
+        this.error.set(message);
+        this.toastService.error('No se pudo eliminar la tarjeta', message);
+      },
     });
   }
 }

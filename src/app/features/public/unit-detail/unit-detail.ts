@@ -3,7 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { getApiErrorMessage } from '@core/api/http-error';
 import { PublicApiService, Topic, Unit } from '@core/public';
-import { PageHeader } from '@shared';
+import { PageHeader, ToastService } from '@shared';
 import { forkJoin } from 'rxjs';
 
 @Component({
@@ -15,6 +15,7 @@ import { forkJoin } from 'rxjs';
 export class UnitDetail implements OnInit {
   private readonly api = inject(PublicApiService);
   private readonly route = inject(ActivatedRoute);
+  private readonly toastService = inject(ToastService);
 
   protected readonly unitId = Number(this.route.snapshot.paramMap.get('unitId'));
   protected readonly unit = signal<Unit | null>(null);
@@ -28,7 +29,9 @@ export class UnitDetail implements OnInit {
 
   protected load(): void {
     if (!Number.isFinite(this.unitId)) {
-      this.error.set('La unidad solicitada no es válida.');
+      const message = 'La unidad solicitada no es válida.';
+      this.error.set(message);
+      this.toastService.error('Unidad no válida', message);
       return;
     }
 
@@ -45,7 +48,9 @@ export class UnitDetail implements OnInit {
       },
       error: (err: unknown) => {
         this.loading.set(false);
-        this.error.set(getApiErrorMessage(err, 'No se pudo cargar la unidad.'));
+        const message = getApiErrorMessage(err, 'No se pudo cargar la unidad.');
+        this.error.set(message);
+        this.toastService.error('Error al cargar la unidad', message);
       },
     });
   }

@@ -9,7 +9,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { AdminApiService, TopicResponse, UnitResponse } from '@core/admin';
 import { AuthService } from '@core/auth';
 import { getApiErrorMessage } from '@core/api/http-error';
-import { ConfirmDialogService, PageHeader } from '@shared';
+import { ConfirmDialogService, PageHeader, ToastService } from '@shared';
 
 const TOPIC_CODE_PATTERN = /^[0-9]+\.[0-9]+$/;
 
@@ -32,6 +32,7 @@ export class TopicsAdmin implements OnInit {
   private readonly api = inject(AdminApiService);
   private readonly auth = inject(AuthService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly toastService = inject(ToastService);
 
   protected readonly units = signal<UnitResponse[]>([]);
   protected readonly topics = signal<TopicResponse[]>([]);
@@ -70,7 +71,9 @@ export class TopicsAdmin implements OnInit {
       },
       error: (err: unknown) => {
         this.loading.set(false);
-        this.error.set(getApiErrorMessage(err, 'No se pudieron cargar los temas.'));
+        const message = getApiErrorMessage(err, 'No se pudieron cargar los temas.');
+        this.error.set(message);
+        this.toastService.error('Error al cargar temas', message);
       },
     });
   }
@@ -102,6 +105,10 @@ export class TopicsAdmin implements OnInit {
   protected save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.toastService.warning(
+        'Faltan datos por capturar',
+        'Revisa los campos marcados en rojo antes de guardar.',
+      );
       return;
     }
 
@@ -111,13 +118,17 @@ export class TopicsAdmin implements OnInit {
     const title = value.title.trim();
 
     if (!TOPIC_CODE_PATTERN.test(code)) {
-      this.error.set('El código debe tener el formato 1.1 (unidad.tema).');
+      const message = 'El código debe tener el formato 1.1 (unidad.tema).';
+      this.error.set(message);
+      this.toastService.warning('Código inválido', message);
       return;
     }
 
     const unit = this.units().find((item) => item.id === unitId);
     if (unit && !code.startsWith(`${unit.unitNumber}.`)) {
-      this.error.set(`El código debe empezar con ${unit.unitNumber}, el número de la unidad.`);
+      const message = `El código debe empezar con ${unit.unitNumber}, el número de la unidad.`;
+      this.error.set(message);
+      this.toastService.warning('Código inválido', message);
       return;
     }
 
@@ -131,12 +142,20 @@ export class TopicsAdmin implements OnInit {
     action.subscribe({
       next: () => {
         this.saving.set(false);
+        this.toastService.success(
+          id ? 'Tema actualizado' : 'Tema creado',
+          id
+            ? 'Los cambios del tema se guardaron correctamente.'
+            : 'El tema ya está disponible en la unidad.',
+        );
         this.cancelEdit();
         this.loadTopics(unitId);
       },
       error: (err: unknown) => {
         this.saving.set(false);
-        this.error.set(getApiErrorMessage(err, 'No se pudo guardar el tema.'));
+        const message = getApiErrorMessage(err, 'No se pudo guardar el tema.');
+        this.error.set(message);
+        this.toastService.error('No se pudo guardar el tema', message);
       },
     });
   }
@@ -144,9 +163,15 @@ export class TopicsAdmin implements OnInit {
   protected async remove(item: TopicResponse): Promise<void> {
     if (!(await this.confirmDialog.askDelete(`el tema ${item.code}`))) return;
     this.api.deleteTopic(item.id).subscribe({
-      next: () => this.loadTopics(item.unitId),
-      error: (err: unknown) =>
-        this.error.set(getApiErrorMessage(err, 'No se pudo eliminar el tema.')),
+      next: () => {
+        this.toastService.success('Tema eliminado', `El tema ${item.code} fue eliminado.`);
+        this.loadTopics(item.unitId);
+      },
+      error: (err: unknown) => {
+        const message = getApiErrorMessage(err, 'No se pudo eliminar el tema.');
+        this.error.set(message);
+        this.toastService.error('No se pudo eliminar el tema', message);
+      },
     });
   }
 }

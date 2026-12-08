@@ -74,6 +74,22 @@ body {
     'opsz' 24;
 }
 
+.app-toast-panel {
+  --mat-snack-bar-container-color: transparent;
+  --mat-snack-bar-container-shape: 0;
+
+  .mat-mdc-snackbar-surface {
+    min-width: 0;
+    padding: 0;
+    background-color: transparent;
+    box-shadow: none;
+  }
+
+  .mat-mdc-snack-bar-label {
+    padding: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

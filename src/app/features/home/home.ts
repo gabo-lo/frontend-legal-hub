@@ -1,7 +1,7 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
 import { getApiErrorMessage } from '@core/api/http-error';
 import { PublicApiService, Unit } from '@core/public';
-import { LegalAreaCard } from '@shared';
+import { LegalAreaCard, ToastService } from '@shared';
 
 @Component({
   selector: 'app-home',
@@ -11,6 +11,7 @@ import { LegalAreaCard } from '@shared';
 })
 export class Home implements OnInit {
   private readonly api = inject(PublicApiService);
+  private readonly toastService = inject(ToastService);
 
   protected readonly units = signal<Unit[]>([]);
   protected readonly loading = signal(false);
@@ -30,7 +31,9 @@ export class Home implements OnInit {
       },
       error: (err: unknown) => {
         this.loading.set(false);
-        this.error.set(getApiErrorMessage(err, 'No se pudieron cargar las unidades.'));
+        const message = getApiErrorMessage(err, 'No se pudieron cargar las unidades.');
+        this.error.set(message);
+        this.toastService.error('Error al cargar unidades', message);
       },
     });
   }

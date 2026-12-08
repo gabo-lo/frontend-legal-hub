@@ -12,7 +12,7 @@ import {
   Subtopic,
   Topic,
 } from '@core/public';
-import { PageHeader } from '@shared';
+import { PageHeader, ToastService } from '@shared';
 import { forkJoin } from 'rxjs';
 
 interface NavigationState {
@@ -31,6 +31,7 @@ export class TopicView implements OnInit {
   private readonly api = inject(PublicApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly toastService = inject(ToastService);
 
   private readonly navigationState = (history.state ?? {}) as NavigationState;
 
@@ -96,7 +97,9 @@ export class TopicView implements OnInit {
 
   protected load(): void {
     if (!Number.isFinite(this.topicId)) {
-      this.error.set('El tema solicitado no es válido.');
+      const message = 'El tema solicitado no es válido.';
+      this.error.set(message);
+      this.toastService.error('Tema no válido', message);
       return;
     }
 
@@ -116,7 +119,9 @@ export class TopicView implements OnInit {
       },
       error: (err: unknown) => {
         this.loading.set(false);
-        this.error.set(getApiErrorMessage(err, 'No se pudo cargar el tema.'));
+        const message = getApiErrorMessage(err, 'No se pudo cargar el tema.');
+        this.error.set(message);
+        this.toastService.error('Error al cargar el tema', message);
       },
     });
   }

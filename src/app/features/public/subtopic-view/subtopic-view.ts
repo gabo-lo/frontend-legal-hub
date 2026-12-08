@@ -5,7 +5,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActivatedRoute } from '@angular/router';
 import { getApiErrorMessage } from '@core/api/http-error';
 import { ContentAggregate, PublicApiService, Question, QuestionOption } from '@core/public';
-import { PageHeader } from '@shared';
+import { PageHeader, ToastService } from '@shared';
 
 interface NavigationState {
   code?: string;
@@ -24,6 +24,7 @@ export class SubtopicView implements OnInit {
   private readonly api = inject(PublicApiService);
   private readonly route = inject(ActivatedRoute);
   private readonly sanitizer = inject(DomSanitizer);
+  private readonly toastService = inject(ToastService);
 
   private readonly navigationState = (history.state ?? {}) as NavigationState;
 
@@ -80,7 +81,9 @@ export class SubtopicView implements OnInit {
 
   protected load(): void {
     if (!Number.isFinite(this.subtopicId)) {
-      this.error.set('El subtema solicitado no es válido.');
+      const message = 'El subtema solicitado no es válido.';
+      this.error.set(message);
+      this.toastService.error('Subtema no válido', message);
       return;
     }
 
@@ -94,7 +97,9 @@ export class SubtopicView implements OnInit {
       },
       error: (err: unknown) => {
         this.loading.set(false);
-        this.error.set(getApiErrorMessage(err, 'No se pudo cargar el subtema.'));
+        const message = getApiErrorMessage(err, 'No se pudo cargar el subtema.');
+        this.error.set(message);
+        this.toastService.error('Error al cargar el subtema', message);
       },
     });
   }

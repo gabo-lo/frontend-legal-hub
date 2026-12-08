@@ -16,7 +16,7 @@ import {
 } from '@core/admin';
 import { AuthService } from '@core/auth';
 import { getApiErrorMessage } from '@core/api/http-error';
-import { PageHeader } from '@shared';
+import { PageHeader, ToastService } from '@shared';
 
 @Component({
   selector: 'app-content-admin',
@@ -35,6 +35,7 @@ import { PageHeader } from '@shared';
 export class ContentAdmin implements OnInit {
   private readonly api = inject(AdminApiService);
   private readonly auth = inject(AuthService);
+  private readonly toastService = inject(ToastService);
 
   protected readonly units = signal<UnitResponse[]>([]);
   protected readonly topics = signal<TopicResponse[]>([]);
@@ -123,9 +124,7 @@ export class ContentAdmin implements OnInit {
 
     this.loading.set(true);
     const request =
-      this.target === 'TOPIC'
-        ? this.api.getTopicContent(id)
-        : this.api.getSubtopicContent(id);
+      this.target === 'TOPIC' ? this.api.getTopicContent(id) : this.api.getSubtopicContent(id);
 
     request.subscribe({
       next: (res) => {
@@ -141,7 +140,9 @@ export class ContentAdmin implements OnInit {
       },
       error: (err: unknown) => {
         this.loading.set(false);
-        this.error.set(getApiErrorMessage(err, 'No se pudo cargar el contenido.'));
+        const message = getApiErrorMessage(err, 'No se pudo cargar el contenido.');
+        this.error.set(message);
+        this.toastService.error('Error al cargar contenido', message);
       },
     });
   }
@@ -176,14 +177,18 @@ export class ContentAdmin implements OnInit {
   protected save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.toastService.warning(
+        'Faltan datos por capturar',
+        'Revisa los campos requeridos antes de guardar.',
+      );
       return;
     }
 
     const id = this.destinationId();
     if (!id) {
-      this.error.set(
-        this.target === 'TOPIC' ? 'Selecciona un tema.' : 'Selecciona un subtema.',
-      );
+      const message = this.target === 'TOPIC' ? 'Selecciona un tema.' : 'Selecciona un subtema.';
+      this.error.set(message);
+      this.toastService.warning('Falta seleccionar destino', message);
       return;
     }
 
@@ -209,10 +214,16 @@ export class ContentAdmin implements OnInit {
         this.saving.set(false);
         this.markClean();
         this.message.set('Contenido guardado.');
+        this.toastService.success(
+          'Contenido guardado',
+          'Los cambios del contenido quedaron registrados.',
+        );
       },
       error: (err: unknown) => {
         this.saving.set(false);
-        this.error.set(getApiErrorMessage(err, 'No se pudo guardar el contenido.'));
+        const message = getApiErrorMessage(err, 'No se pudo guardar el contenido.');
+        this.error.set(message);
+        this.toastService.error('No se pudo guardar el contenido', message);
       },
     });
   }

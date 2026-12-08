@@ -18,7 +18,7 @@ import {
 } from '@core/admin';
 import { AuthService } from '@core/auth';
 import { getApiErrorMessage } from '@core/api/http-error';
-import { ConfirmDialogService, PageHeader } from '@shared';
+import { ConfirmDialogService, PageHeader, ToastService } from '@shared';
 
 type OptionGroup = FormGroup<{ optionText: FormControl<string>; isCorrect: FormControl<boolean> }>;
 
@@ -42,6 +42,7 @@ export class QuestionsAdmin implements OnInit {
   private readonly api = inject(AdminApiService);
   private readonly auth = inject(AuthService);
   private readonly confirmDialog = inject(ConfirmDialogService);
+  private readonly toastService = inject(ToastService);
 
   protected readonly units = signal<UnitResponse[]>([]);
   protected readonly topics = signal<TopicResponse[]>([]);
@@ -147,9 +148,7 @@ export class QuestionsAdmin implements OnInit {
     this.loading.set(true);
     this.error.set(null);
     const request =
-      this.target === 'TOPIC'
-        ? this.api.getTopicContent(id)
-        : this.api.getSubtopicContent(id);
+      this.target === 'TOPIC' ? this.api.getTopicContent(id) : this.api.getSubtopicContent(id);
 
     request.subscribe({
       next: (res) => {
@@ -158,7 +157,9 @@ export class QuestionsAdmin implements OnInit {
       },
       error: (err: unknown) => {
         this.loading.set(false);
-        this.error.set(getApiErrorMessage(err, 'No se pudieron cargar las preguntas.'));
+        const message = getApiErrorMessage(err, 'No se pudieron cargar las preguntas.');
+        this.error.set(message);
+        this.toastService.error('Error al cargar preguntas', message);
       },
     });
   }
@@ -195,21 +196,27 @@ export class QuestionsAdmin implements OnInit {
   protected save(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.toastService.warning(
+        'Faltan datos por capturar',
+        'Completa el reactivo, la explicación y las opciones.',
+      );
       return;
     }
 
     const id = this.destinationId();
     if (!id) {
-      this.error.set(
-        this.target === 'TOPIC' ? 'Selecciona un tema.' : 'Selecciona un subtema.',
-      );
+      const message = this.target === 'TOPIC' ? 'Selecciona un tema.' : 'Selecciona un subtema.';
+      this.error.set(message);
+      this.toastService.warning('Falta seleccionar destino', message);
       return;
     }
 
     const v = this.form.getRawValue();
     const correctCount = v.options.filter((o) => o.isCorrect).length;
     if (correctCount !== 1) {
-      this.error.set('Debes marcar exactamente una opción como correcta.');
+      const message = 'Debes marcar exactamente una opción como correcta.';
+      this.error.set(message);
+      this.toastService.warning('Opciones inválidas', message);
       return;
     }
 
@@ -234,12 +241,20 @@ export class QuestionsAdmin implements OnInit {
     action.subscribe({
       next: () => {
         this.saving.set(false);
+        this.toastService.success(
+          editingId ? 'Pregunta actualizada' : 'Pregunta creada',
+          editingId
+            ? 'Los cambios de la pregunta se guardaron correctamente.'
+            : 'La pregunta ya está disponible en el cuestionario.',
+        );
         this.cancelEdit();
         this.loadQuestions();
       },
       error: (err: unknown) => {
         this.saving.set(false);
-        this.error.set(getApiErrorMessage(err, 'No se pudo guardar la pregunta.'));
+        const message = getApiErrorMessage(err, 'No se pudo guardar la pregunta.');
+        this.error.set(message);
+        this.toastService.error('No se pudo guardar la pregunta', message);
       },
     });
   }
@@ -248,9 +263,18 @@ export class QuestionsAdmin implements OnInit {
     if (!this.destinationId()) return;
     if (!(await this.confirmDialog.askDelete('esta pregunta'))) return;
     this.api.deleteQuestion(item.id).subscribe({
-      next: () => this.loadQuestions(),
-      error: (err: unknown) =>
-        this.error.set(getApiErrorMessage(err, 'No se pudo eliminar la pregunta.')),
+      next: () => {
+        this.toastService.success(
+          'Pregunta eliminada',
+          'La pregunta fue eliminada del cuestionario.',
+        );
+        this.loadQuestions();
+      },
+      error: (err: unknown) => {
+        const message = getApiErrorMessage(err, 'No se pudo eliminar la pregunta.');
+        this.error.set(message);
+        this.toastService.error('No se pudo eliminar la pregunta', message);
+      },
     });
   }
 }

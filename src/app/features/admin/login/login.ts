@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { Router } from '@angular/router';
 import { AuthService } from '@core/auth';
 import { getApiErrorMessage } from '@core/api/http-error';
+import { ToastService } from '@shared';
 
 @Component({
   selector: 'app-admin-login',
@@ -25,6 +26,7 @@ import { getApiErrorMessage } from '@core/api/http-error';
 export class AdminLogin {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
+  private readonly toastService = inject(ToastService);
 
   protected readonly hidePassword = signal(true);
   protected readonly loading = signal(false);
@@ -52,6 +54,10 @@ export class AdminLogin {
   protected submit(): void {
     if (this.form.invalid) {
       this.form.markAllAsTouched();
+      this.toastService.warning(
+        'Faltan datos por capturar',
+        'Ingresa tu usuario y contraseña para continuar.',
+      );
       return;
     }
     this.loading.set(true);
@@ -60,11 +66,14 @@ export class AdminLogin {
       next: () => {
         this.loading.set(false);
         this.loginSucceeded = true;
+        this.toastService.success('Sesión iniciada', 'Bienvenido al panel de administración.');
         void this.router.navigate(['/admin']);
       },
       error: (err: unknown) => {
         this.loading.set(false);
-        this.error.set(getApiErrorMessage(err, 'No se pudo iniciar sesión.'));
+        const message = getApiErrorMessage(err, 'No se pudo iniciar sesión.');
+        this.error.set(message);
+        this.toastService.error('No se pudo iniciar sesión', message);
       },
     });
   }
